@@ -1,0 +1,105 @@
+import io
+import json
+import sys
+import tempfile
+import unittest
+import urllib.error
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import fetch_data
+import genrank
+
+SURF = [{"model_id": "a/1", "name": "Naver AI Briefing", "role": "scored"}, {"model_id": "b/2", "name": "GPT", "role": "scored"},
+        {"model_id": "c/3", "name": "Old", "role": "observed"}, {"model_id": "d/4", "name": "Gemini", "role": "scored"}]
+
+
+def matrix(n=5):
+    rows = [{"id": f"id{i}", "slug": f"s{i}", "name": f"브랜드{i}", "rank": i + 1, "cells": [{"model_id": s["model_id"], "trials": 32, "mentions": 10 - i + k} for k, s in enumerate(SURF)]} for i in range(n)]
+    return {"meta": {"week_start": "2026-12-20"}, "category": {"key": "k", "name_ko": "카페"}, "window": {"from_week": "2026-11-29", "to_week": "2026-12-20"}, "surfaces": SURF, "rows": rows}
+
+
+GRAPH = {"edges": [{"a": "id2", "b": "id0", "answers": 7}, {"a": "id0", "b": "없는것", "answers": 9}],
+         "sources": {"domains": [{"domain": "x.com"}, {"domain": "y.com"}], "links": [{"domain": "x.com", "entity_id": "id1", "answers": 3}, {"domain": "y.com", "entity_id": "없는것", "answers": 5}]}}
+HISTORY = {"weeks": [{"week_start": "w1", "methodology_version": "4.3"}, {"week_start": "w2", "methodology_version": "7.0"}, {"week_start": "w3", "methodology_version": "7.2"}],
+           "points": [{"week_start": "w1", "entity_id": "id0", "rank": 9}, {"week_start": "w2", "entity_id": "id0", "rank": 2}, {"week_start": "w3", "entity_id": "id0", "rank": 1}, {"week_start": "w3", "entity_id": "id1", "rank": 2}]}
+
+
+class Fake:
+    def __init__(self, status="completed", rows=5):
+        self.status, self.rows, self.paths = status, rows, []
+
+    def get(self, path, **q):
+        self.paths.append(path)
+        if path == "/runs":
+            return {"runs": [{"week_start": "2026-12-20", "status": self.status}]}
+        return matrix(self.rows) if path.endswith("matrix") else GRAPH if path.endswith("graph") else HISTORY
+
+
+class Shape(unittest.TestCase):
+    def test_counts_are_copied_and_only_scored_ais_are_used(self):
+        d = fetch_data.shape(matrix(), GRAPH, HISTORY)
+        self.assertEqual([a["name"] for a in d["ais"]], ["네이버 AI 브리핑", "GPT", "Gemini"])
+        self.assertEqual((d["trials"], d["brands"][1]["mentions"]), ([32, 32, 32], [9, 10, 12]))
+        self.assertEqual((d["pairs"], d["sites"]), ({"0-2": 7}, [{"domain": "x.com", "by": {1: 3}}]))
+
+    def test_ranks_from_another_method_are_not_compared(self):
+        d = fetch_data.shape(matrix(), GRAPH, HISTORY)
+        self.assertEqual((d["weeks"], d["ranks"]), (["w2", "w3"], {0: [2, 1], 1: [None, 2]}))
+
+
+class Collect(unittest.TestCase):
+    def test_waits_until_the_week_is_finished(self):
+        f = Fake("running")
+        with self.assertRaises(genrank.Stop):
+            fetch_data.collect(f, ["k"], lambda s: None)
+        self.assertEqual(f.paths, ["/runs"])
+
+    def test_too_little_data_keeps_the_old_site(self):
+        with self.assertRaises(genrank.Stop):
+            fetch_data.collect(Fake(rows=2), ["k"], lambda s: None)
+
+    def test_three_calls_for_each_category(self):
+        f = Fake()
+        index, files = fetch_data.collect(f, ["k", "k2"], lambda s: None)
+        self.assertEqual((len(f.paths), index["categories"]), (7, [{"key": "k", "name": "카페"}, {"key": "k2", "name": "카페"}]))
+        with tempfile.TemporaryDirectory() as t:
+            fetch_data.save(index, files, Path(t))
+            self.assertEqual(json.loads((Path(t) / "c" / "k.json").read_text(encoding="utf-8"))["name"], "카페")
+
+
+class Call(unittest.TestCase):
+    def client(self, opener):
+        self.slept = []
+        return genrank.Client("grk_secret", 6.5, opener, self.slept.append, lambda: 0.0)
+
+    def test_refused_call_stops_without_retry_and_never_shows_the_key(self):
+        n = []
+
+        def refuse(req, timeout):
+            n.append(req.full_url)
+            raise urllib.error.HTTPError(req.full_url, 429, "x", {}, io.BytesIO(b'{"code":"QUOTA_EXCEEDED"}'))
+        with self.assertRaises(genrank.Stop) as e:
+            self.client(refuse).get("/runs")
+        self.assertEqual(len(n), 1)
+        self.assertNotIn("grk_secret", str(e.exception) + n[0])
+        self.assertIn("QUOTA_EXCEEDED", str(e.exception))
+
+    def test_keeps_the_gap_between_calls(self):
+        class R(io.BytesIO):
+            headers = {}
+        c = self.client(lambda req, timeout: R(b"{}"))
+        c.get("/a"), c.get("/b")
+        self.assertEqual(self.slept, [6.5])
+
+
+class Files(unittest.TestCase):
+    def test_no_key_in_anything_that_is_published(self):
+        root = Path(__file__).resolve().parents[1]
+        for p in root.rglob("*"):
+            if p.is_file() and not {".git", "local", "__pycache__", ".env"} & set(p.relative_to(root).parts):
+                self.assertNotRegex(p.read_text(encoding="utf-8", errors="ignore"), r"grk_(?!secret)[A-Za-z0-9]{8,}", p.name)
+
+
+if __name__ == "__main__":
+    unittest.main()
