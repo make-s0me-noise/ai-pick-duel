@@ -22,9 +22,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m unittest discover -s tests
-      # 코드를 올릴 때는 저장소에 든 자료를 그대로 쓰고, 매주 예약과 직접 실행 때만 새로 받는다
-      - if: github.event_name != 'push'
-        run: python fetch_data.py
+      # 코드를 올릴 때도 새로 받아야 예약으로 받은 새 자료가 저장소의 옛 자료로 돌아가지 않는다.
+      # 그때 받지 못하면 저장소에 든 자료로 올리고, 예약 때 받지 못하면 멈춰서 지금 화면을 그대로 둔다
+      - run: python fetch_data.py
+        continue-on-error: ${{ github.event_name == 'push' }}
         env:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
       - uses: actions/configure-pages@v6

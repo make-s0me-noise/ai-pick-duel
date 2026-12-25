@@ -27,12 +27,27 @@ def key() -> str:
     return k
 
 
+class Busy(RuntimeError):
+    """잠깐 뒤면 될 수 있는 실패 (연결 끊김 · 5xx)."""
+
+
 class Client:
     def __init__(self, token: str, gap: float = GAP, opener=urllib.request.urlopen, sleep=time.sleep, clock=time.monotonic):
         self._token, self.gap, self._open, self._sleep, self._clock = token, gap, opener, sleep, clock
         self._last, self.calls, self.left = None, 0, {}
 
     def get(self, path: str, **query) -> dict:
+        """연결이 끊기거나 서버가 잠깐 아플 때(5xx)만 한 번 더 부른다. 429 · 키 거절은 바로 멈춘다."""
+        try:
+            return self._once(path, query)
+        except Busy:
+            self._sleep(30)
+        try:
+            return self._once(path, query)
+        except Busy as e:
+            raise Stop(f"두 번 실패 · {e}") from None
+
+    def _once(self, path: str, query: dict) -> dict:
         if self._last is not None:
             wait = self.gap - (self._clock() - self._last)
             if wait > 0:
@@ -49,6 +64,8 @@ class Client:
                 d = json.loads(e.read().decode("utf-8"))
             except ValueError:
                 d = {}
-            raise Stop(f"HTTP {e.code} {d.get('code', '')} · {path}") from None
+            raise (Busy if e.code >= 500 else Stop)(f"HTTP {e.code} {d.get('code', '')} · {path}") from None
+        except (OSError, ValueError) as e:             # 시간 넘김 · 끊김 · 잘린 답
+            raise Busy(f"{type(e).__name__} · {path}") from None
         finally:
             self._last = self._clock()

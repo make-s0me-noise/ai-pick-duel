@@ -4,9 +4,12 @@
 새 자료를 모두 받은 뒤에만 옛 파일을 바꾼다. 도중에 멈추면 옛 화면이 그대로 남는다.
 """
 import argparse
+import html
 import json
+import math
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 import genrank
 
@@ -53,6 +56,29 @@ def shape(matrix: dict, graph: dict, history: dict) -> dict:
     }
 
 
+def clear(a: int, b: int) -> bool:
+    """차이가 뚜렷한가. 화면(app.js 의 duel)과 같은 기준"""
+    return abs(a - b) > 1.5 * math.sqrt(a + b)
+
+
+def board(files: dict) -> str:
+    """분야마다 1위와 2위의 대결 한 줄. 스크립트 없이 읽어도 숫자가 보이게 index.html 에 글로 넣는다."""
+    rows = []
+    for k, d in files.items():
+        x, y = d["brands"][:2]
+        a, b = sum(x["mentions"]), sum(y["mentions"])
+        link = "#" + "/".join(quote(s, safe="") for s in ("duel", k, x["slug"], y["slug"]))
+        rows.append(f'<li><a href="{html.escape(link)}"><small>{html.escape(d["name"])}</small><b>{html.escape(x["name"])} {a}번</b> <span>대</span> '
+                    f'<b>{html.escape(y["name"])} {b}번</b><small>{sum(d["trials"])}번 물음 · {"차이 뚜렷" if clear(a, b) else "비슷함"}</small></a></li>')
+    week = next(iter(files.values()))["week"]
+    return f'<p class="soft">{week} 주까지 4주 동안 AI들이 답에서 말한 횟수입니다. 누르면 AI마다의 차이와 참고한 사이트가 나옵니다.</p>\n<ul>\n' + "\n".join(rows) + "\n</ul>"
+
+
+def fill(page: str, text: str) -> str:
+    head, rest = page.split("<!-- 대결판 시작 -->")
+    return head + "<!-- 대결판 시작 -->\n" + text + "\n<!-- 대결판 끝 -->" + rest.split("<!-- 대결판 끝 -->")[1]
+
+
 def usable(d: dict) -> bool:
     return len(d["brands"]) >= 4 and len(d["ais"]) >= 3 and all(t > 0 for t in d["trials"])
 
@@ -82,6 +108,8 @@ def save(index: dict, files: dict, out: Path = OUT) -> None:
     for k, d in files.items():
         dump(out / "c" / f"{k}.json", d)
     dump(out / "index.json", index)                    # 목록을 마지막에 바꿔야 없는 파일을 가리키지 않는다
+    page = out.parent / "index.html"
+    page.write_text(fill(page.read_text(encoding="utf-8"), board(files)), encoding="utf-8", newline="\n")
 
 
 def main(argv=None) -> int:

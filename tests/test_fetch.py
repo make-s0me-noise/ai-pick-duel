@@ -64,8 +64,13 @@ class Collect(unittest.TestCase):
         index, files = fetch_data.collect(f, ["k", "k2"], lambda s: None)
         self.assertEqual((len(f.paths), index["categories"]), (7, [{"key": "k", "name": "카페"}, {"key": "k2", "name": "카페"}]))
         with tempfile.TemporaryDirectory() as t:
-            fetch_data.save(index, files, Path(t))
-            self.assertEqual(json.loads((Path(t) / "c" / "k.json").read_text(encoding="utf-8"))["name"], "카페")
+            (Path(t) / "index.html").write_text("앞<!-- 대결판 시작 -->옛것<!-- 대결판 끝 -->뒤", encoding="utf-8")
+            for _ in range(2):                         # 두 번 받아도 한 벌만 있어야 한다
+                fetch_data.save(index, files, Path(t) / "data")
+            page = (Path(t) / "index.html").read_text(encoding="utf-8")
+            self.assertEqual((page[0], page[-1], page.count("<li>"), "옛것" in page), ("앞", "뒤", 2, False))
+            self.assertIn("브랜드0 34번", page)
+            self.assertEqual(json.loads((Path(t) / "data" / "c" / "k.json").read_text(encoding="utf-8"))["name"], "카페")
 
 
 class Call(unittest.TestCase):
@@ -85,12 +90,42 @@ class Call(unittest.TestCase):
         self.assertNotIn("grk_secret", str(e.exception) + n[0])
         self.assertIn("QUOTA_EXCEEDED", str(e.exception))
 
+    def test_a_broken_connection_is_tried_once_more(self):
+        class R(io.BytesIO):
+            headers = {}
+        for fails, ok in ((1, True), (2, False)):
+            n = []
+
+            def flaky(req, timeout):
+                n.append(1)
+                if len(n) <= fails:
+                    raise TimeoutError
+                return R(b'{"a":1}')
+            if ok:
+                self.assertEqual(self.client(flaky).get("/x"), {"a": 1})
+            else:
+                with self.assertRaises(genrank.Stop):
+                    self.client(flaky).get("/x")
+            self.assertEqual(len(n), 2)
+
     def test_keeps_the_gap_between_calls(self):
         class R(io.BytesIO):
             headers = {}
         c = self.client(lambda req, timeout: R(b"{}"))
         c.get("/a"), c.get("/b")
         self.assertEqual(self.slept, [6.5])
+
+
+class Board(unittest.TestCase):
+    def test_names_cannot_become_tags(self):
+        d = fetch_data.shape(matrix(), GRAPH, HISTORY)
+        d["brands"][0]["name"] = "<b>나쁜 이름</b>"
+        self.assertNotIn("<b>나쁜", fetch_data.board({"k": d}))
+
+    def test_same_rule_as_the_page(self):
+        js = (Path(__file__).resolve().parents[1] / "site" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("Math.abs(A - B) > 1.5 * Math.sqrt(A + B)", js)
+        self.assertEqual((fetch_data.clear(57, 52), fetch_data.clear(74, 44)), (False, True))
 
 
 class Files(unittest.TestCase):

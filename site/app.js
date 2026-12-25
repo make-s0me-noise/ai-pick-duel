@@ -78,18 +78,22 @@ function result(d, i, j) {
   box.append(el("h2", "", headline(x)));
   box.append(el("p", "soft", `모두 더하면 ${x.trials}번 물어 ‘${x.a.name}’ ${x.A}번, ‘${x.b.name}’ ${x.B}번. ` + (x.clear ? "차이가 뚜렷합니다." : "우연으로도 나올 만한 작은 차이입니다.")));
   box.append(legend(x), perAi(x));
-  const facts = el("ul", "facts");
+  box.append(...why(d, i, j, x, 6), numbers(x), share(d, x));
+  return box;
+}
+/* 순위 흐름 · 함께 나온 횟수 · 참고 사이트. 퀴즈의 답과 자세히 보기가 함께 쓴다 */
+function why(d, i, j, x, most) {
+  const facts = el("ul", "facts"), out = [];
   if (x.gap.a !== x.gap.b) facts.append(el("li", "", `가장 크게 갈린 AI: ${x.gap.name} (‘${x.a.name}’ ${x.gap.a}번, ‘${x.b.name}’ ${x.gap.b}번)`));
   facts.append(el("li", "", x.both ? `한 답에 둘이 함께 나온 적: ${x.both}번` : "한 답에 둘이 함께 나온 적은 자료에 없습니다"));
   for (const [b, n] of [[x.a, i], [x.b, j]]) if (ranks(d, n)) facts.append(el("li", "", `‘${b.name}’ 순위: ${ranks(d, n)}`));
-  box.append(el("h3", "", "눈여겨볼 것"), facts);
-  const sites = d.sites.map((s) => ({ name: s.domain, a: s.by[i] || 0, b: s.by[j] || 0, of: 1 })).filter((s) => s.a + s.b > 0).sort((p, q) => q.a + q.b - p.a - p.b).slice(0, 6);
+  out.push(el("h3", "", "눈여겨볼 것"), facts);
+  const sites = d.sites.map((s) => ({ name: s.domain, a: s.by[i] || 0, b: s.by[j] || 0, of: 1 })).filter((s) => s.a + s.b > 0).sort((p, q) => q.a + q.b - p.a - p.b).slice(0, most);
   if (sites.length) {
-    box.append(el("h3", "", "이 브랜드를 말한 답이 참고한 사이트"), legend(x), fly(sites, (n) => n + "번"));
+    out.push(el("h3", "", "이 브랜드를 말한 답이 참고한 사이트"), legend(x), fly(sites, (n) => n + "번"));
   }
-  box.append(el("p", "soft", "함께 나온 횟수와 참고한 사이트는 순위에 넣지 않는 AI의 답까지 센 수라, 위 횟수보다 클 수 있습니다."));
-  box.append(numbers(x), share(d, x));
-  return box;
+  out.push(el("p", "soft", "함께 나온 횟수와 참고한 사이트는 순위에 넣지 않는 AI의 답까지 센 수라, 위 횟수보다 클 수 있습니다."));
+  return out;
 }
 function numbers(x) {
   const t = el("table"), head = el("tr"), det = el("details");
@@ -106,7 +110,7 @@ function numbers(x) {
 function share(d, x) {
   const row = el("div", "row"), b = el("button", "main", "이 대결 링크 복사", { type: "button" });
   b.onclick = () => copy(b, location.href.split("#")[0] + address(d.key, x.a.slug, x.b.slug));
-  row.append(b);
+  row.append(b, el("a", "", `GenRank.com에서 ‘${d.name}’ 순위 보기`, { href: "https://www.genrank.com/ko-kr/c/" + d.key, target: "_blank", rel: "noopener" }));
   return row;
 }
 async function copy(button, text) {
@@ -178,7 +182,7 @@ function renderQuiz() {
       next.onclick = () => { game.at++; renderQuiz(); };
       const more = el("a", "", "이 대결 자세히 보기", { href: address(d.key, x.a.slug, x.b.slug) }), row = el("div", "row");
       row.append(next, more);
-      after.append(el("p", "say", ok ? "맞았어요!" : "아쉬워요."), el("p", "soft", `${x.trials}번 물어 ‘${x.a.name}’ ${x.A}번, ‘${x.b.name}’ ${x.B}번 나왔어요.`), legend(x), perAi(x), row);
+      after.append(el("p", "say", ok ? "맞았어요!" : "아쉬워요."), el("p", "soft", `${x.trials}번 물어 ‘${x.a.name}’ ${x.A}번, ‘${x.b.name}’ ${x.B}번 나왔어요.`), legend(x), perAi(x), row, ...why(d, i, j, x, 3));
       next.focus({ preventScroll: true });
     };
   });
@@ -210,7 +214,7 @@ async function route() {
   let p;
   try { p = location.hash.slice(1).split("/").map(decodeURIComponent); } catch { p = []; }
   const isDuel = p[0] === "duel";
-  $("quiz").hidden = isDuel; $("duel").hidden = !isDuel;
+  $("quiz").hidden = isDuel; $("duel").hidden = !isDuel; $("board").hidden = isDuel;
   $("tab-quiz").setAttribute("aria-pressed", String(!isDuel));
   $("tab-duel").setAttribute("aria-pressed", String(isDuel));
   try {
