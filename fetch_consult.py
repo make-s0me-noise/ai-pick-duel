@@ -4,7 +4,7 @@
 상담마다 품목 이름과 상담 까닭만 세고 성별 · 나이 · 지역은 읽지도 남기지도 않는다. 회사 이름은 원래 자료에 없다.
 GenRank.com 자료와는 섞지 않는다: 상담은 품목 이야기이고 어느 브랜드의 이야기인지 알 수 없다.
 """
-import html, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+import json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 from collections import Counter
 from pathlib import Path
 
@@ -36,6 +36,20 @@ CHECK = {
     "중고차": {"품질": "성능 · 상태 점검 기록과 실제 차를 함께 보고 직접 몰아 보기", "계약 불이행": "말로 들은 수리와 보증 조건을 계약서에 적어 두기", "계약 해제 · 해지, 위약금": "계약금을 보내기 전에, 취소하면 돌려받는지 보기"},
     "다니는 곳": {"계약 해제 · 해지, 위약금": "중간에 그만두면 얼마를 돌려받는지, 할인 전 값으로 빼는지 보기", "계약 불이행": "수업 횟수, 시간, 선생님이 바뀔 때의 약속을 글로 받아 두기", "청약 철회": "결제한 뒤 며칠 안에 취소할 수 있는지 보기"},
     "중개": {"계약 해제 · 해지, 위약금": "계약금을 보내기 전에, 깨지면 중개 보수를 내는지 묻기", "계약 불이행": "말로 들은 집 상태와 조건을 계약서에 적어 두기", "부당 행위": "중개 보수가 얼마인지 계약하기 전에 글로 받기"},
+}
+# 까닭마다 AI 나 매장에 물을 말. 품목에 안 맞는 것만 따로 적는다
+ASK = {"품질": "하자가 있을 때 교환이나 환불을 어떻게 해 주는지", "계약 해제 · 해지, 위약금": "취소하거나 중간에 그만두면 얼마를 돌려받는지",
+       "계약 불이행": "약속한 날짜나 내용이 지켜지지 않으면 어떻게 해 주는지", "청약 철회": "산 뒤 며칠 안에 돌려보낼 수 있고 배송비는 누가 내는지",
+       "AS 불만": "무상 수리 기간과 그 뒤의 수리비, 수리를 맡기는 곳", "가격 · 요금": "표시된 값 말고 더 드는 돈이 있는지", "부당 행위": "계약하거나 결제하기 전에 꼭 봐야 할 조건"}
+ASK_ONLY = {
+    "외식": {"품질": "음식에 문제가 있을 때 교환이나 환불을 해 주는지", "계약 해제 · 해지, 위약금": "예약이나 주문을 언제까지 취소할 수 있는지", "부당 행위": "이용권과 쿠폰을 쓸 수 있는 매장과 기간"},
+    "먹는 것": {"품질": "상했거나 이상한 것이 나왔을 때 교환이나 환불을 해 주는지"},
+    "아기용품": {"계약 해제 · 해지, 위약금": "정기 배송을 언제든 멈출 수 있는지", "청약 철회": "한 묶음을 뜯은 뒤에도 나머지를 돌려보낼 수 있는지"},
+    "통신": {"계약 해제 · 해지, 위약금": "약정 기간과 중간에 바꿀 때 내는 돈", "계약 불이행": "할인과 사은품을 받는 조건과 빠지는 조건"},
+    "택배": {"계약 불이행": "늦거나 잃어버렸을 때 얼마를 물어 주는지", "품질": "부서졌을 때 언제까지 알려야 하고 얼마를 물어 주는지", "부당 행위": "보낼 수 없는 물건과 물어 주지 않는 경우"},
+    "중고차": {"품질": "산 뒤 고장 났을 때 보증해 주는 범위와 기간", "계약 불이행": "실제 차가 설명과 다르면 어떻게 해 주는지", "계약 해제 · 해지, 위약금": "계약금을 낸 뒤 취소하면 돌려받는지"},
+    "다니는 곳": {"계약 불이행": "약속한 횟수나 시간, 선생님이 바뀌면 어떻게 해 주는지", "청약 철회": "결제한 뒤 며칠 안에 전부 취소할 수 있는지"},
+    "중개": {"계약 해제 · 해지, 위약금": "계약이 깨졌을 때 계약금과 중개 보수가 어떻게 되는지", "계약 불이행": "올라온 집과 실제 집이 다를 때 어떻게 해 주는지", "부당 행위": "중개 보수가 얼마이고 언제 내는지"},
 }
 
 
@@ -123,30 +137,8 @@ def shape(count: Counter, names: dict, table: dict, span: list[str]) -> dict:
             continue
         top = sorted((w for w in c if w != SKIP), key=lambda w: (-c[w], w))[:3]
         cats[k] = {"name": names[k], "items": t["items"], "n": n, "few": n < FEW,
-                   "top": [{"why": NAMES[w], "n": c[w], "pct": int(c[w] * 100 / n + 0.5), "all": int(every[w] * 100 / total + 0.5), "check": CHECK[t["group"]][NAMES[w]]} for w in top]}
+                   "top": [{"why": NAMES[w], "n": c[w], "pct": int(c[w] * 100 / n + 0.5), "all": int(every[w] * 100 / total + 0.5), "check": CHECK[t["group"]][NAMES[w]], "ask": ASK_ONLY.get(t["group"], {}).get(NAMES[w], ASK[NAMES[w]])} for w in top]}
     return {"source": "공정거래위원회 1372 소비자상담 상담상세현황 서비스 (공공데이터포털)", "url": PAGE, "months": span, "total": total, "categories": cats}
-
-
-def when(d: dict) -> str:
-    a, b = d["months"][0], d["months"][-1]
-    return f"{a[:4]}년 {int(a[4:])}월부터 " + (f"{b[:4]}년 " if a[:4] != b[:4] else "") + f"{int(b[4:])}월까지"
-
-
-def section(d: dict) -> str:
-    """첫 화면에 글로 넣는 목록. 스크립트 없이도 열어 볼 수 있다."""
-    e, out = html.escape, []
-    for c in sorted(d["categories"].values(), key=lambda c: -c["top"][0]["pct"]):
-        t = c["top"]
-        lines = "".join(f'<li><b>{e(x["why"])} {x["pct"]}%</b> <span>모든 품목은 {x["all"]}%</span><br>{e(x["check"])}</li>' for x in t)
-        out.append(f'<li><details><summary><span><b>{e(c["name"])}</b> {e(t[0]["why"])} {t[0]["pct"]}%</span></summary><ol>{lines}</ol>'
-                   f'<p class="soft">상담 {c["n"]:,}건 · 센 품목: {e(", ".join(c["items"]))}{" · 상담이 적어 참고만 하세요" if c["few"] else ""}</p></details></li>')
-    return (f'<p class="soft">{when(d)} 전국 소비자상담 {d["total"]:,}건에서 품목마다 가장 많이 상담한 까닭입니다. 단순 문의는 순서에서 뺐습니다. 회사 이름은 자료에 없어, 위 브랜드에 대한 상담이 아닙니다.</p>\n<ul>\n'
-            + "\n".join(out) + f'\n</ul>\n<p class="soft">자료: <a href="{PAGE}">{e(d["source"])}</a>. 확인할 것은 이 화면이 쓴 말입니다.</p>')
-
-
-def fill(page: str, text: str) -> str:
-    head, rest = page.split("<!-- 상담 시작 -->")
-    return head + "<!-- 상담 시작 -->\n" + text + "\n<!-- 상담 끝 -->" + rest.split("<!-- 상담 끝 -->")[1]
 
 
 def main(argv=None) -> int:
@@ -165,8 +157,6 @@ def main(argv=None) -> int:
     names = {c["key"]: c["name"] for c in json.loads((ROOT / "site/data/index.json").read_text(encoding="utf-8"))["categories"]}
     d = shape(count, names, json.loads((ROOT / "consult_map.json").read_text(encoding="utf-8")), span)
     OUT.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    page = ROOT / "site" / "index.html"
-    page.write_text(fill(page.read_text(encoding="utf-8"), section(d)), encoding="utf-8", newline="\n")
     print(f"상담 {d['total']:,}건 · 보여 줄 분야 {len(d['categories'])}개")
     return 0
 

@@ -1,4 +1,4 @@
-import io, json, sys, unittest, urllib.error
+import io, json, re, sys, unittest, urllib.error
 from collections import Counter
 from pathlib import Path
 from unittest import mock
@@ -59,15 +59,12 @@ class Shape(unittest.TestCase):
         for n, shown in ((29, 0), (30, 1)):
             self.assertEqual(len(f.shape(Counter({(GYM, WHY): n}), {"gym": "헬스장"}, TABLE, ["202611"])["categories"]), shown)
 
-    def test_names_cannot_become_tags(self):
-        d = f.shape(Counter({(GYM, WHY): 30}), {"gym": "<b>x</b>"}, TABLE, ["202611"])
-        self.assertNotIn("<b>x</b>", f.section(d))
-
 
 class Published(unittest.TestCase):
     def setUp(self):
         self.d = json.loads((ROOT / "site/data/consult.json").read_text(encoding="utf-8"))
         self.page = (ROOT / "site/index.html").read_text(encoding="utf-8")
+        self.js = (ROOT / "site/app.js").read_text(encoding="utf-8")
 
     def test_every_category_is_ours_and_every_reason_has_a_check(self):
         ours = json.loads((ROOT / "categories.json").read_text(encoding="utf-8"))
@@ -78,10 +75,22 @@ class Published(unittest.TestCase):
             self.assertEqual(len(c["top"]), 3)
             self.assertTrue(all(t["check"] for t in c["top"]))
 
-    def test_the_page_shows_the_same_numbers_and_the_source(self):
-        text = self.page.split("<!-- 상담 시작 -->")[1].split("<!-- 상담 끝 -->")[0].strip()
-        self.assertEqual(text, f.section(self.d))
-        self.assertIn(f.PAGE, text)
+    def test_every_reason_has_a_question_to_ask(self):
+        """질문은 AI 나 매장에 묻는 말이라 '사진 남기기' 같은 내가 할 일이 섞이면 안 된다."""
+        self.assertEqual(set(f.ASK), set(f.NAMES.values()))
+        for g, only in f.ASK_ONLY.items():
+            self.assertLessEqual(set(only), set(f.ASK), g)
+            self.assertIn(g, f.CHECK)
+        for c in self.d["categories"].values():
+            for t in c["top"]:
+                self.assertTrue(t["ask"])
+                self.assertFalse(t["ask"].endswith("기"), t["ask"])
+
+    def test_the_page_names_the_source_and_keeps_the_two_data_apart(self):
+        self.assertIn(f.PAGE, self.page)
+        self.assertIn("GenRank.com의 자료가 아닙니다", self.page)
+        self.assertIn("회사 이름은 자료에 없어, 위 브랜드에 대한 상담이 아닙니다", self.js)
+        self.assertIn("특정 브랜드의 통계가 아닙니다", self.js)
 
     def test_no_brand_name_and_no_person_in_the_consult_data(self):
         raw = json.dumps(self.d, ensure_ascii=False)
@@ -91,6 +100,40 @@ class Published(unittest.TestCase):
                     self.assertNotIn(b["name"], raw)
         for w in ("여성", "남성", "서울", "세\""):
             self.assertNotIn(w, raw)
+
+
+class Helper(unittest.TestCase):
+    """첫 화면 '고르기 도우미' — 화면의 규칙대로 골랐을 때 모든 분야에서 견줄 이름이 나오는지."""
+    def setUp(self):
+        self.js = (ROOT / "site/app.js").read_text(encoding="utf-8")
+        self.page = (ROOT / "site/index.html").read_text(encoding="utf-8")
+
+    def test_every_category_has_names_to_compare(self):
+        most, fewest, ais = map(int, re.search(r"MOST = (\d), FEWEST = (\d), AIS = (\d)", self.js).groups())
+        plain = lambda s: re.sub(r"[^0-9a-z가-힣]", "", s.lower())
+        files = sorted((ROOT / "site/data/c").glob("*.json"))
+        self.assertEqual(len(files), 24)
+        for p in files:
+            d, out = json.loads(p.read_text(encoding="utf-8")), []
+            self.assertEqual(len(d["ais"]), 6)
+            for b in sorted(d["brands"], key=lambda b: -sum(b["mentions"])):
+                n = plain(b["name"])
+                if len(out) < most and sum(m > 0 for m in b["mentions"]) >= ais and not any(n in o or o in n for o in out):
+                    out.append(n)
+            self.assertGreaterEqual(len(out), fewest, d["name"])
+
+    def test_it_is_the_first_screen_and_never_says_recommended(self):
+        self.assertLess(self.page.index('id="tab-help"'), self.page.index('id="tab-duel"'))
+        self.assertLess(self.page.index('id="tab-duel"'), self.page.index('id="tab-quiz"'))
+        self.assertIn('좋다는 평가가 아닙니다', self.js)
+        for w in ("추천 후보", "추천 브랜드", "베스트", "최고의"):
+            self.assertNotIn(w, self.js + self.page)
+
+    def test_what_the_visitor_types_stays_on_the_page(self):
+        uses = [x for x in self.js.splitlines() if "help-wish" in x or re.search(r"\bwish\b", x)]
+        self.assertTrue(uses)
+        for x in uses:
+            self.assertNotRegex(x, r"fetch|location|localStorage|address|innerHTML")
 
 
 if __name__ == "__main__":

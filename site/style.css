@@ -10,7 +10,7 @@ header p{margin:8px 0 20px;color:var(--soft)}
 h2{margin:0 0 4px;font-size:22px;line-height:1.35;letter-spacing:-.01em}
 h3{margin:28px 0 10px;font-size:16px}
 nav{display:flex;gap:8px;margin-bottom:16px}
-button,select{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 14px}
+button,select,input{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 14px}
 button{cursor:pointer}
 button:hover{border-color:var(--soft)}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
@@ -18,7 +18,7 @@ nav button[aria-pressed=true],.main{background:var(--ink);color:var(--bg);border
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:0 0 16px}
 .picks{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .picks label{display:grid;gap:4px;font-size:14px;color:var(--soft);min-width:0}
-.picks select{width:100%;color:var(--ink);font-size:16px}
+.picks select,.picks input{width:100%;color:var(--ink);font-size:16px}
 .wide,.picks button{grid-column:1/-1}
 .picks .a select{border-left:6px solid var(--a)}
 .picks .b select{border-left:6px solid var(--b)}
@@ -66,11 +66,16 @@ a{color:inherit}
 #board a:hover{border-color:var(--soft)}
 #board small{display:block;color:var(--soft);font-size:13px}
 #board span{color:var(--soft)}
-#consult ul{list-style:none;margin:12px 0;padding:0}
-#consult details{margin:0;border-top:1px solid var(--line)}
-#consult summary b{margin-right:6px}
-#consult ol,.check{margin:4px 0 8px;padding-left:22px;display:grid;gap:12px}
-#consult ol span{color:var(--soft);font-size:14px}
+ol.check{margin:4px 0 8px;padding-left:22px;display:grid;gap:12px}
 .check .do{display:block}
 .part{display:block;height:8px;margin:6px 0;border-radius:4px;background:var(--track);overflow:hidden}
 .part i{display:block;height:100%;background:var(--soft)}
+.picks p{margin:0}
+.names{list-style:none;margin:12px 0;padding:0}
+.names li{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center;border-top:1px solid var(--line);padding:12px 0}
+.names b{font-size:18px}
+.names .soft,.names .part{grid-column:1}
+.names button{grid-column:2;grid-row:1/4;font-size:14px}
+.note{border-left:4px solid var(--soft);margin:12px 0;padding:2px 0 2px 12px}
+.more{display:grid;gap:4px;font-size:14px;color:var(--soft)}
+.ask{white-space:pre-wrap;background:var(--track);border-radius:12px;padding:16px;margin-top:12px;font-size:15px}
