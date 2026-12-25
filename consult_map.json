@@ -1,0 +1,21 @@
+{
+ "services-restaurant-brands": {"group": "외식", "items": ["외식"]},
+ "products-food-snacks": {"group": "먹는 것", "items": ["스낵과자", "비스킷", "초콜릿", "캔디"]},
+ "products-food-softdrinks": {"group": "먹는 것", "items": ["콜라", "사이다", "주스"]},
+ "products-food-frozen": {"group": "먹는 것", "items": ["아이스크림"]},
+ "products-fashion-casual": {"group": "입는 것", "items": ["점퍼·재킷류", "캐주얼바지", "티셔츠", "셔츠", "니트(스웨터)", "기타간편복"]},
+ "products-fashion-activewear": {"group": "입는 것", "items": ["스포츠웨어"]},
+ "products-fashion-luggage": {"group": "가방", "items": ["여행용가방"]},
+ "products-home-mattresses": {"group": "가구", "items": ["스프링매트리스", "라텍스매트리스", "메모리폼"]},
+ "products-home-furniture": {"group": "가구", "items": ["소파", "의자", "식탁", "책상", "서랍장", "옷장", "가구세트", "기타가구"]},
+ "products-home-appliances-major": {"group": "가전", "items": ["냉장고", "김치냉장고", "전기세탁기", "TV", "룸에어컨", "시스템에어컨"]},
+ "products-home-vacuums": {"group": "가전", "items": ["전기진공청소기", "로봇청소기"]},
+ "products-beauty-suncare": {"group": "화장품", "items": ["선탠·선스크린화장품"]},
+ "products-baby-diapering": {"group": "아기용품", "items": ["기저귀", "물티슈(휴지)"]},
+ "services-telecom": {"group": "통신", "items": ["이동전화서비스", "초고속인터넷"]},
+ "services-logistics-courier": {"group": "택배", "items": ["택배화물운송서비스", "퀵서비스"]},
+ "services-auto-dealers": {"group": "중고차", "items": ["중고자동차중개·매매"]},
+ "services-fitness-gyms": {"group": "다니는 곳", "items": ["헬스장"]},
+ "services-realestate-agents": {"group": "중개", "items": ["부동산중개"]},
+ "services-education-english": {"group": "다니는 곳", "items": ["외국어강습"]}
+}

@@ -12,7 +12,7 @@
 <body>
 <header>
   <h1>AI 픽 대결</h1>
-  <p>AI에게 추천해 달라고 하면, 어느 브랜드를 더 자주 말할까요?</p>
+  <p>AI에게 추천해 달라고 하면, 어느 브랜드를 더 자주 말할까요? 자주 말한다고 더 좋은 브랜드라는 뜻은 아니에요.</p>
   <nav aria-label="화면 고르기">
     <button id="tab-quiz" type="button">맞혀 보기</button>
     <button id="tab-duel" type="button">직접 골라 보기</button>
@@ -23,7 +23,7 @@
   <section id="board" class="card">
     <h2>1위와 2위가 붙으면</h2>
 <!-- 대결판 시작 -->
-<p class="soft">2026-12-20 주까지 4주 동안 AI들이 답에서 말한 횟수입니다. 누르면 AI마다의 차이와 참고한 사이트가 나옵니다.</p>
+<p class="soft">2026-12-20 주까지 4주 동안 AI들이 답에서 말한 횟수입니다. 순위는 GenRank.com이 무게를 달리해 더한 점수로 정해서, 2위의 횟수가 더 많은 분야도 있습니다. 누르면 AI마다의 차이와 참고한 사이트가 나옵니다.</p>
 <ul>
 <li><a href="#duel/places-cafes/%EC%BB%B4%ED%8F%AC%EC%A6%88%EC%BB%A4%ED%94%BC/%ED%88%AC%EC%8D%B8"><small>카페 및 베이커리</small><b>컴포즈커피 57번</b> <span>대</span> <b>투썸 52번</b><small>192번 물음 · 비슷함</small></a></li>
 <li><a href="#duel/services-restaurant-brands/%EB%A7%98%EC%8A%A4%ED%84%B0%EC%B9%98/%EC%83%90%EB%9F%AC%EB%94%94"><small>외식 프랜차이즈</small><b>맘스터치 39번</b> <span>대</span> <b>샐러디 22번</b><small>192번 물음 · 차이 뚜렷</small></a></li>
@@ -52,6 +52,33 @@
 </ul>
 <!-- 대결판 끝 -->
   </section>
+  <section id="consult" class="card">
+    <h2>고르기 전에 확인할 것</h2>
+<!-- 상담 시작 -->
+<p class="soft">2026년 9월부터 11월까지 전국 소비자상담 151,283건에서 품목마다 가장 많이 상담한 까닭입니다. 단순 문의는 순서에서 뺐습니다. 회사 이름은 자료에 없어, 위 브랜드에 대한 상담이 아닙니다.</p>
+<ul>
+<li><details><summary><span><b>영어학원</b> 계약 해제 · 해지, 위약금 68%</span></summary><ol><li><b>계약 해제 · 해지, 위약금 68%</b> <span>모든 품목은 22%</span><br>중간에 그만두면 얼마를 돌려받는지, 할인 전 값으로 빼는지 보기</li><li><b>계약 불이행 13%</b> <span>모든 품목은 16%</span><br>수업 횟수, 시간, 선생님이 바뀔 때의 약속을 글로 받아 두기</li><li><b>청약 철회 8%</b> <span>모든 품목은 10%</span><br>결제한 뒤 며칠 안에 취소할 수 있는지 보기</li></ol><p class="soft">상담 165건 · 센 품목: 외국어강습</p></details></li>
+<li><details><summary><span><b>헬스장</b> 계약 해제 · 해지, 위약금 67%</span></summary><ol><li><b>계약 해제 · 해지, 위약금 67%</b> <span>모든 품목은 22%</span><br>중간에 그만두면 얼마를 돌려받는지, 할인 전 값으로 빼는지 보기</li><li><b>계약 불이행 10%</b> <span>모든 품목은 16%</span><br>수업 횟수, 시간, 선생님이 바뀔 때의 약속을 글로 받아 두기</li><li><b>청약 철회 5%</b> <span>모든 품목은 10%</span><br>결제한 뒤 며칠 안에 취소할 수 있는지 보기</li></ol><p class="soft">상담 3,072건 · 센 품목: 헬스장</p></details></li>
+<li><details><summary><span><b>자동차 딜러 및 매매상사</b> 품질 53%</span></summary><ol><li><b>품질 53%</b> <span>모든 품목은 20%</span><br>성능 · 상태 점검 기록과 실제 차를 함께 보고 직접 몰아 보기</li><li><b>계약 불이행 12%</b> <span>모든 품목은 16%</span><br>말로 들은 수리와 보증 조건을 계약서에 적어 두기</li><li><b>계약 해제 · 해지, 위약금 11%</b> <span>모든 품목은 22%</span><br>계약금을 보내기 전에, 취소하면 돌려받는지 보기</li></ol><p class="soft">상담 1,160건 · 센 품목: 중고자동차중개·매매</p></details></li>
+<li><details><summary><span><b>스낵 및 과자</b> 품질 42%</span></summary><ol><li><b>품질 42%</b> <span>모든 품목은 20%</span><br>받자마자 소비기한과 포장을 보고, 이상하면 먹기 전에 사진 남기기</li><li><b>계약 불이행 14%</b> <span>모든 품목은 16%</span><br>보내 주는 날과, 상하거나 빠졌을 때 어떻게 해 주는지 보기</li><li><b>청약 철회 10%</b> <span>모든 품목은 10%</span><br>먹는 것도 돌려보낼 수 있는지, 배송비는 누가 내는지 보기</li></ol><p class="soft">상담 155건 · 센 품목: 스낵과자, 비스킷, 초콜릿, 캔디</p></details></li>
+<li><details><summary><span><b>택배 및 퀵서비스</b> 계약 불이행 42%</span></summary><ol><li><b>계약 불이행 42%</b> <span>모든 품목은 16%</span><br>운송장에 물건 이름과 값을 적고, 포장한 모습을 사진으로 남기기</li><li><b>품질 19%</b> <span>모든 품목은 20%</span><br>받은 자리에서 상자를 살피고, 부서졌으면 바로 사진 남기기</li><li><b>부당 행위 13%</b> <span>모든 품목은 8%</span><br>문 앞에 두어도 되는지 미리 정해 적어 두기</li></ol><p class="soft">상담 1,913건 · 센 품목: 택배화물운송서비스, 퀵서비스</p></details></li>
+<li><details><summary><span><b>애슬레저 및 운동복</b> 품질 40%</span></summary><ol><li><b>품질 40%</b> <span>모든 품목은 20%</span><br>입기 전에 바느질과 색을 살피고, 이상하면 꼬리표를 떼지 않기</li><li><b>청약 철회 21%</b> <span>모든 품목은 10%</span><br>돌려보낼 수 있는 날짜와 반품 배송비를 먼저 보기</li><li><b>계약 불이행 14%</b> <span>모든 품목은 16%</span><br>보내 주는 날과, 늦어질 때 취소할 수 있는지 보기</li></ol><p class="soft">상담 209건 · 센 품목: 스포츠웨어</p></details></li>
+<li><details><summary><span><b>아이스크림 및 빙과</b> 품질 36%</span></summary><ol><li><b>품질 36%</b> <span>모든 품목은 20%</span><br>받자마자 소비기한과 포장을 보고, 이상하면 먹기 전에 사진 남기기</li><li><b>계약 불이행 14%</b> <span>모든 품목은 16%</span><br>보내 주는 날과, 상하거나 빠졌을 때 어떻게 해 주는지 보기</li><li><b>가격 · 요금 10%</b> <span>모든 품목은 3%</span><br>표시된 값과 실제로 결제되는 값이 같은지 보기</li></ol><p class="soft">상담 87건 · 센 품목: 아이스크림 · 상담이 적어 참고만 하세요</p></details></li>
+<li><details><summary><span><b>청소기 및 로봇청소기</b> 품질 35%</span></summary><ol><li><b>품질 35%</b> <span>모든 품목은 20%</span><br>설치한 날 바로 켜 보고, 이상하면 영상으로 남기기</li><li><b>AS 불만 31%</b> <span>모든 품목은 4%</span><br>무상 수리 기간과 수리를 맡기는 곳을 먼저 보기</li><li><b>계약 해제 · 해지, 위약금 7%</b> <span>모든 품목은 22%</span><br>주문을 취소할 수 있는 때와 그때 빠지는 돈 보기</li></ol><p class="soft">상담 816건 · 센 품목: 전기진공청소기, 로봇청소기</p></details></li>
+<li><details><summary><span><b>캐주얼 의류</b> 품질 33%</span></summary><ol><li><b>품질 33%</b> <span>모든 품목은 20%</span><br>입기 전에 바느질과 색을 살피고, 이상하면 꼬리표를 떼지 않기</li><li><b>청약 철회 25%</b> <span>모든 품목은 10%</span><br>돌려보낼 수 있는 날짜와 반품 배송비를 먼저 보기</li><li><b>계약 불이행 16%</b> <span>모든 품목은 16%</span><br>보내 주는 날과, 늦어질 때 취소할 수 있는지 보기</li></ol><p class="soft">상담 3,968건 · 센 품목: 점퍼·재킷류, 캐주얼바지, 티셔츠, 셔츠, 니트(스웨터), 기타간편복</p></details></li>
+<li><details><summary><span><b>대형 가전</b> 품질 33%</span></summary><ol><li><b>품질 33%</b> <span>모든 품목은 20%</span><br>설치한 날 바로 켜 보고, 이상하면 영상으로 남기기</li><li><b>AS 불만 25%</b> <span>모든 품목은 4%</span><br>무상 수리 기간과 수리를 맡기는 곳을 먼저 보기</li><li><b>계약 불이행 12%</b> <span>모든 품목은 16%</span><br>보내 주는 날과 설치에 더 드는 돈이 있는지 보기</li></ol><p class="soft">상담 3,271건 · 센 품목: 냉장고, 김치냉장고, 전기세탁기, TV, 룸에어컨, 시스템에어컨</p></details></li>
+<li><details><summary><span><b>탄산음료 및 주스</b> 품질 28%</span></summary><ol><li><b>품질 28%</b> <span>모든 품목은 20%</span><br>받자마자 소비기한과 포장을 보고, 이상하면 먹기 전에 사진 남기기</li><li><b>청약 철회 16%</b> <span>모든 품목은 10%</span><br>먹는 것도 돌려보낼 수 있는지, 배송비는 누가 내는지 보기</li><li><b>계약 불이행 13%</b> <span>모든 품목은 16%</span><br>보내 주는 날과, 상하거나 빠졌을 때 어떻게 해 주는지 보기</li></ol><p class="soft">상담 32건 · 센 품목: 콜라, 사이다, 주스 · 상담이 적어 참고만 하세요</p></details></li>
+<li><details><summary><span><b>캐리어 및 여행가방</b> 품질 27%</span></summary><ol><li><b>품질 27%</b> <span>모든 품목은 20%</span><br>받자마자 바퀴, 손잡이, 잠금장치를 움직여 보기</li><li><b>계약 불이행 22%</b> <span>모든 품목은 16%</span><br>보내 주는 날이 여행 날보다 넉넉히 빠른지 보기</li><li><b>청약 철회 15%</b> <span>모든 품목은 10%</span><br>돌려보낼 수 있는 날짜와 반품 배송비를 먼저 보기</li></ol><p class="soft">상담 102건 · 센 품목: 여행용가방</p></details></li>
+<li><details><summary><span><b>가구</b> 품질 27%</span></summary><ol><li><b>품질 27%</b> <span>모든 품목은 20%</span><br>설치하는 자리에서 흠, 흔들림, 냄새를 살피고 사진 남기기</li><li><b>계약 불이행 21%</b> <span>모든 품목은 16%</span><br>보내 주는 날과 설치까지 해 주는지를 글로 받아 두기</li><li><b>계약 해제 · 해지, 위약금 16%</b> <span>모든 품목은 22%</span><br>주문 제작이면 언제부터 취소가 안 되고 얼마를 빼는지 보기</li></ol><p class="soft">상담 2,676건 · 센 품목: 소파, 의자, 식탁, 책상, 서랍장, 옷장, 가구세트, 기타가구</p></details></li>
+<li><details><summary><span><b>기저귀 및 물티슈</b> 품질 26%</span></summary><ol><li><b>품질 26%</b> <span>모든 품목은 20%</span><br>새 묶음을 뜯으면 냄새와 이물질부터 살피기</li><li><b>계약 해제 · 해지, 위약금 21%</b> <span>모든 품목은 22%</span><br>정기 배송이면 언제든 멈출 수 있는지 보기</li><li><b>청약 철회 16%</b> <span>모든 품목은 10%</span><br>한 묶음만 뜯어도 나머지를 돌려보낼 수 있는지 보기</li></ol><p class="soft">상담 62건 · 센 품목: 기저귀, 물티슈(휴지) · 상담이 적어 참고만 하세요</p></details></li>
+<li><details><summary><span><b>통신</b> 계약 해제 · 해지, 위약금 26%</span></summary><ol><li><b>계약 해제 · 해지, 위약금 26%</b> <span>모든 품목은 22%</span><br>약정 기간과 중간에 바꿀 때 내는 돈 보기</li><li><b>계약 불이행 25%</b> <span>모든 품목은 16%</span><br>약속받은 할인과 사은품을 계약서에 글로 남기기</li><li><b>부당 행위 12%</b> <span>모든 품목은 8%</span><br>가입할 때 들은 말과 계약서가 같은지 한 줄씩 보기</li></ol><p class="soft">상담 3,369건 · 센 품목: 이동전화서비스, 초고속인터넷</p></details></li>
+<li><details><summary><span><b>외식 프랜차이즈</b> 품질 24%</span></summary><ol><li><b>품질 24%</b> <span>모든 품목은 20%</span><br>음식이 이상하면 치우기 전에 사진을 남기고 바로 말하기</li><li><b>계약 해제 · 해지, 위약금 17%</b> <span>모든 품목은 22%</span><br>예약금이 있으면 언제까지 취소해야 돌려받는지 보기</li><li><b>부당 행위 14%</b> <span>모든 품목은 8%</span><br>이용권이나 쿠폰은 쓸 수 있는 매장과 날짜를 먼저 보기</li></ol><p class="soft">상담 612건 · 센 품목: 외식</p></details></li>
+<li><details><summary><span><b>매트리스</b> 품질 23%</span></summary><ol><li><b>품질 23%</b> <span>모든 품목은 20%</span><br>설치하는 자리에서 흠, 흔들림, 냄새를 살피고 사진 남기기</li><li><b>청약 철회 22%</b> <span>모든 품목은 10%</span><br>뜯거나 설치한 뒤에도 돌려보낼 수 있는지, 가져가는 값은 얼마인지 보기</li><li><b>계약 해제 · 해지, 위약금 18%</b> <span>모든 품목은 22%</span><br>주문 제작이면 언제부터 취소가 안 되고 얼마를 빼는지 보기</li></ol><p class="soft">상담 210건 · 센 품목: 스프링매트리스, 라텍스매트리스, 메모리폼</p></details></li>
+<li><details><summary><span><b>부동산 중개업소</b> 계약 해제 · 해지, 위약금 19%</span></summary><ol><li><b>계약 해제 · 해지, 위약금 19%</b> <span>모든 품목은 22%</span><br>계약금을 보내기 전에, 깨지면 중개 보수를 내는지 묻기</li><li><b>계약 불이행 18%</b> <span>모든 품목은 16%</span><br>말로 들은 집 상태와 조건을 계약서에 적어 두기</li><li><b>부당 행위 11%</b> <span>모든 품목은 8%</span><br>중개 보수가 얼마인지 계약하기 전에 글로 받기</li></ol><p class="soft">상담 105건 · 센 품목: 부동산중개</p></details></li>
+</ul>
+<p class="soft">자료: <a href="https://www.data.go.kr/data/15127091/openapi.do">공정거래위원회 1372 소비자상담 상담상세현황 서비스 (공공데이터포털)</a>. 확인할 것은 이 화면이 쓴 말입니다.</p>
+<!-- 상담 끝 -->
+  </section>
   <section id="duel" hidden>
     <div class="card picks">
       <label class="wide">분야<select id="pick-cat"></select></label>
@@ -66,6 +93,7 @@
 <footer>
   <p id="source"></p>
   <p>횟수는 GenRank.com이 잰 그대로입니다. 비율과 '더 자주 말함'은 이 화면이 그 횟수로 계산했습니다. 어느 브랜드가 더 좋다는 뜻이 아니며, GenRank.com의 추천이나 보증도 아닙니다.</p>
+  <p>'고르기 전에 확인할 것'은 공정거래위원회 1372 소비자상담 자료로 따로 만든 것이며 GenRank.com의 자료가 아닙니다. 상담이 많다고 나쁜 품목이라는 뜻도 아닙니다.</p>
 </footer>
 <script src="app.js"></script>
 </body>

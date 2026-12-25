@@ -71,7 +71,7 @@ def board(files: dict) -> str:
         rows.append(f'<li><a href="{html.escape(link)}"><small>{html.escape(d["name"])}</small><b>{html.escape(x["name"])} {a}번</b> <span>대</span> '
                     f'<b>{html.escape(y["name"])} {b}번</b><small>{sum(d["trials"])}번 물음 · {"차이 뚜렷" if clear(a, b) else "비슷함"}</small></a></li>')
     week = next(iter(files.values()))["week"]
-    return f'<p class="soft">{week} 주까지 4주 동안 AI들이 답에서 말한 횟수입니다. 누르면 AI마다의 차이와 참고한 사이트가 나옵니다.</p>\n<ul>\n' + "\n".join(rows) + "\n</ul>"
+    return f'<p class="soft">{week} 주까지 4주 동안 AI들이 답에서 말한 횟수입니다. 순위는 GenRank.com이 무게를 달리해 더한 점수로 정해서, 2위의 횟수가 더 많은 분야도 있습니다. 누르면 AI마다의 차이와 참고한 사이트가 나옵니다.</p>\n<ul>\n' + "\n".join(rows) + "\n</ul>"
 
 
 def fill(page: str, text: str) -> str:

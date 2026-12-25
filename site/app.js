@@ -95,6 +95,22 @@ function why(d, i, j, x, most) {
   out.push(el("p", "soft", "함께 나온 횟수와 참고한 사이트는 순위에 넣지 않는 AI의 답까지 센 수라, 위 횟수보다 클 수 있습니다."));
   return out;
 }
+/* 1372 소비자상담에서 이 품목을 가장 많이 상담한 까닭. 브랜드 이야기가 아니라서 대결 카드와 따로 둔다. 자료가 없거나 읽지 못하면 이 칸만 빠진다 */
+let consult = null;
+const advice = async (key) => (await (consult ||= read("consult.json").catch(() => ({ categories: {} })))).categories[key];
+function adviceCard(c) {
+  const box = el("div", "card"), list = el("ol", "check");
+  box.append(el("h2", "", `‘${c.name}’ 고르기 전에 확인할 것`), el("p", "soft", `전국 소비자상담 ${c.n.toLocaleString("ko")}건에서 가장 많이 상담한 까닭입니다. 회사 이름은 자료에 없어, 위 두 브랜드에 대한 상담이 아닙니다.` + (c.few ? " 상담이 적어 참고만 하세요." : "")));
+  for (const t of c.top) {
+    const li = el("li"), bar = el("span", "part");
+    bar.append(el("i"));
+    bar.firstChild.style.width = t.pct + "%";
+    li.append(el("b", "", `${t.why} ${t.pct}%`), el("span", "soft", ` ${t.n.toLocaleString("ko")}건 · 모든 품목은 ${t.all}%`), bar, el("span", "do", t.check));
+    list.append(li);
+  }
+  box.append(list, el("p", "soft", `센 품목: ${c.items.join(", ")}. 자료: 공정거래위원회 1372 소비자상담 (공공데이터포털). 확인할 것은 이 화면이 쓴 말입니다.`));
+  return box;
+}
 function numbers(x) {
   const t = el("table"), head = el("tr"), det = el("details");
   for (const h of ["AI", "물은 횟수", x.a.name, x.b.name]) head.append(el("th", "", h, { scope: "col" }));
@@ -132,7 +148,8 @@ async function showDuel(key, a, b) {
   const rows = d.brands.map((x) => [x.slug, `${x.name} (${x.rank}위)`]);
   options($("pick-a"), rows.filter((_, n) => n !== j), d.brands[i].slug);
   options($("pick-b"), rows.filter((_, n) => n !== i), d.brands[j].slug);
-  $("result").replaceChildren(result(d, i, j));
+  const c = await advice(key);
+  $("result").replaceChildren(result(d, i, j), ...(c ? [adviceCard(c)] : []));
 }
 async function randomDuel() {
   const d = await category(any(index.categories).key), i = Math.floor(Math.random() * d.brands.length);
@@ -183,6 +200,7 @@ function renderQuiz() {
       const more = el("a", "", "이 대결 자세히 보기", { href: address(d.key, x.a.slug, x.b.slug) }), row = el("div", "row");
       row.append(next, more);
       after.append(el("p", "say", ok ? "맞았어요!" : "아쉬워요."), el("p", "soft", `${x.trials}번 물어 ‘${x.a.name}’ ${x.A}번, ‘${x.b.name}’ ${x.B}번 나왔어요.`), legend(x), perAi(x), row, ...why(d, i, j, x, 3));
+      advice(d.key).then((c) => { if (c) after.append(el("h3", "", `‘${d.name}’ 고르기 전에`), el("p", "", c.top[0].check), el("p", "soft", `이 품목 소비자상담에서 가장 많은 까닭은 ‘${c.top[0].why}’(${c.top[0].pct}%)입니다. 두 브랜드에 대한 상담은 아닙니다. 자료: 공정거래위원회 1372 소비자상담`)); });
       next.focus({ preventScroll: true });
     };
   });
@@ -214,7 +232,7 @@ async function route() {
   let p;
   try { p = location.hash.slice(1).split("/").map(decodeURIComponent); } catch { p = []; }
   const isDuel = p[0] === "duel";
-  $("quiz").hidden = isDuel; $("duel").hidden = !isDuel; $("board").hidden = isDuel;
+  $("quiz").hidden = isDuel; $("duel").hidden = !isDuel; $("board").hidden = isDuel; $("consult").hidden = isDuel;
   $("tab-quiz").setAttribute("aria-pressed", String(!isDuel));
   $("tab-duel").setAttribute("aria-pressed", String(isDuel));
   try {
