@@ -129,6 +129,7 @@ function question(d, picks, c, mine) {
   out.push("");
   if (sites.length) out.push(`AI들의 답은 ${sites.join(", ")} 같은 곳을 자주 참고했습니다. 거기에만 기대지 말고 각 브랜드의 공식 안내도 찾아봐 주세요.`);
   out.push("브랜드마다 한 줄씩 표로 정리하고, 확인한 주소를 붙여 주세요. 확인하지 못한 것은 짐작하지 말고 ‘모름’이라고 적어 주세요.");
+  out.push("끝에는 ‘모름’이라고 적은 것을 그 회사나 지점에 그대로 보낼 수 있는 질문 문장으로 바꿔 적어 주세요. 법이나 정부가 정한 기준이 있으면 주소와 함께 따로 적어 주세요.");
   return out.join("\n");
 }
 const helpAddress = (key, picks) => "#" + ["help", key, ...(picks || []).map((b) => b.slug)].map(encodeURIComponent).join("/");

@@ -129,6 +129,12 @@ class Helper(unittest.TestCase):
         for w in ("추천 후보", "추천 브랜드", "베스트", "최고의"):
             self.assertNotIn(w, self.js + self.page)
 
+    def test_the_question_asks_for_sources_and_what_to_ask_the_shop(self):
+        """2026-12-25 시험: 헬스장처럼 규정이 공개되지 않은 분야는 AI 에게 물어도 '모름' 이 절반을 넘었다."""
+        body = self.js[self.js.index("function question("):self.js.index("const helpAddress")]
+        for w in ("확인한 주소를 붙여 주세요", "짐작하지 말고 ‘모름’", "그 회사나 지점에 그대로 보낼 수 있는 질문 문장", "정부가 정한 기준"):
+            self.assertIn(w, body)
+
     def test_what_the_visitor_types_stays_on_the_page(self):
         uses = [x for x in self.js.splitlines() if "help-wish" in x or re.search(r"\bwish\b", x)]
         self.assertTrue(uses)
