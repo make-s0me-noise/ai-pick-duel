@@ -1,40 +1,76 @@
-# 한 주에 한 번 GenRank.com 자료를 받아 GitHub Pages 에 올린다.
-# API 키는 저장소의 Actions 비밀값 GENRANK_API_KEY 에만 있다. 받지 못하면 여기서 멈추고 옛 화면이 남는다.
+# 저장소에 든 자료를 GitHub Pages 에 올린다. 새 자료는 사람이 '자료 새로 받기'를 켜고 실행할 때만 받는다.
+# 받기 · 검사가 하나라도 실패하면 저장소에도 화면에도 아무것도 바뀌지 않는다. 통과한 자료는 저장소에 먼저 넣고 그대로 올린다.
+# API 키는 저장소의 Actions 비밀값 GENRANK_API_KEY 에만 있다.
 name: 자료 받아 올리기
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: "17 0 * * 1"     # 월요일 09:17 (한국 시각). 한국 순위는 일요일 새벽에 다 잰다
   workflow_dispatch:
+    inputs:
+      refresh:
+        description: 자료 새로 받기
+        type: boolean
+        default: false
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
+  cancel-in-progress: false
 jobs:
+  refresh:
+    if: github.event_name != 'push' && (github.event_name == 'schedule' || inputs.refresh)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python fetch_data.py
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+      - run: python check_site.py
+      - run: python -m unittest discover -s tests
+      - name: 통과한 자료를 저장소에 넣기
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/data site/index.html
+          git diff --cached --quiet || git commit -m "GenRank.com 주간 자료 갱신"
+          git push origin HEAD:main
   build:
+    needs: refresh
+    if: ${{ !cancelled() && (needs.refresh.result == 'success' || needs.refresh.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: python -m unittest discover -s tests
-      # 코드를 올릴 때도 새로 받아야 예약으로 받은 새 자료가 저장소의 옛 자료로 돌아가지 않는다.
-      # 그때 받지 못하면 저장소에 든 자료로 올리고, 예약 때 받지 못하면 멈춰서 지금 화면을 그대로 둔다
-      - run: python fetch_data.py
-        continue-on-error: ${{ github.event_name == 'push' }}
-        env:
-          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+      # 지금 화면보다 옛 주의 자료면 멈춘다
+      - run: python check_site.py https://make-s0me-noise.github.io/ai-pick-duel/data/index.json
       - uses: actions/configure-pages@v6
+        with:
+          token: ${{ github.token }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
+    permissions:
+      contents: read
+      pages: read
   deploy:
     needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}

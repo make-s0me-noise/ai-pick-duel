@@ -135,6 +135,15 @@ class Helper(unittest.TestCase):
         for w in ("확인한 주소를 붙여 주세요", "짐작하지 말고 ‘모름’", "그 회사나 지점에 그대로 보낼 수 있는 질문 문장", "정부가 정한 기준"):
             self.assertIn(w, body)
 
+    def test_the_message_for_the_gym_is_a_trial_with_neutral_questions(self):
+        body = self.js[self.js.index("const visitText"):self.js.index("function visitCard")]
+        lines = [x for x in re.findall(r'"([^"]*)"', body) if x not in (" ", "", "\\n")]
+        self.assertEqual(len("".join(lines)) + 4, 196)               # 정한 문장 그대로
+        self.assertFalse(re.search(r"\d{2,}|%|추천|피해|불법", "".join(lines)))
+        self.assertIn('key === FIRST && new URLSearchParams(location.search).has("visit")', self.js)
+        self.assertIn("(시범)", self.js)
+        self.assertIn("추천한다는 뜻이 아닙니다", self.js)
+
     def test_what_the_visitor_types_stays_on_the_page(self):
         uses = [x for x in self.js.splitlines() if "help-wish" in x or re.search(r"\bwish\b", x)]
         self.assertTrue(uses)

@@ -171,6 +171,26 @@ function questionCard(d, picks, c) {
   box.append(el("h2", "", "2. 이대로 물어보세요"), el("p", "soft", "복사해서 평소 쓰는 AI나 매장 상담 창에 붙여 넣으세요."), row, text);
   return box;
 }
+/* 지점에 보낼 문의문 (헬스장만). 휴대폰 시험을 통과하기 전에는 주소에 ?visit 를 붙였을 때만 보인다 */
+const visitOpen = (key) => key === FIRST && new URLSearchParams(location.search).has("visit");
+const visitText = (name) => ["안녕하세요. " + (name ? name + " " : "") + "등록 전에 세 가지를 확인하고 싶습니다.",
+  "1. 제 사정으로 중도 해지하면 환급액은 어떻게 계산하나요? (이용분 차감 기준·위약금 포함)",
+  "2. 담당 강사가 바뀌면 대체 수업은 어떻게 받고, 환급은 어떤 경우에 되나요?",
+  "3. 예약 취소는 언제까지 가능하고, 늦으면 횟수가 차감되나요?",
+  "환불 기준이 적힌 안내도 함께 보내 주시면 감사하겠습니다."].join("\n");
+function visitCard(picks) {
+  const box = el("div", "card"), row = el("div", "row"), b = el("button", "main", "지점에 보낼 문의문 복사 (시범)", { type: "button" });
+  const label = el("label", "more", "보낼 곳"), s = el("select"), text = el("textarea", "ask", undefined, { readOnly: true, rows: 12, ariaLabel: "지점에 보낼 문의문" }), help = el("p", "note", "길게 눌러 복사하세요", { hidden: true });
+  const write = () => { text.value = visitText(s.value); help.hidden = true; };
+  options(s, [["", "이름 없이"], ...picks.map((p) => [p.name, p.name])], "");
+  s.onchange = write;
+  write();
+  b.onclick = async () => { if (!await copy(b, text.value)) { help.hidden = false; text.focus(); text.select(); } };
+  label.append(s);
+  row.append(b);
+  box.append(el("h2", "", "등록 전에 지점에 물어보세요"), label, row, el("p", "soft", "등록 전에 지점 한 곳에 보내는 문장입니다. 이 헬스장을 추천한다는 뜻이 아닙니다."), help, text);
+  return box;
+}
 function checkCard(d, c) {
   const box = el("div", "card"), list = el("ol", "check");
   box.append(el("h2", "", "3. 먼저 확인할 것"));
@@ -191,7 +211,7 @@ async function showHelp(key, slugs) {
   const chosen = [...new Set(slugs)].map((s) => d.brands.find((b) => b.slug === s)).filter(Boolean).slice(0, MOST), mine = chosen.length >= FEWEST;
   options($("help-cat"), index.categories.map((x) => [x.key, x.name]), key);
   const picks = mine ? chosen : common(d);
-  $("helper").replaceChildren(namesCard(d, picks, mine), questionCard(d, picks, c), checkCard(d, c));
+  $("helper").replaceChildren(namesCard(d, picks, mine), questionCard(d, picks, c), ...(visitOpen(key) ? [visitCard(picks)] : []), checkCard(d, c));
 }
 const helpLink = (d) => el("a", "", `‘${d.name}’ 고를 때 물어볼 질문 보기`, { href: helpAddress(d.key) });
 function numbers(x) {
@@ -214,8 +234,11 @@ function share(d, x) {
 }
 async function copy(button, text) {
   const was = button.textContent;
-  try { await navigator.clipboard.writeText(text); button.textContent = "복사했어요"; } catch { button.textContent = "복사하지 못했어요"; }
+  let done = true;
+  try { await navigator.clipboard.writeText(text); } catch { done = false; }
+  button.textContent = done ? "복사했어요" : "복사하지 못했어요";
   setTimeout(() => { button.textContent = was; }, 1800);
+  return done;
 }
 
 /* 둘이 견주기 */
