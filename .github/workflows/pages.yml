@@ -1,10 +1,12 @@
-# 저장소에 든 자료를 GitHub Pages 에 올린다. 새 자료는 사람이 '자료 새로 받기'를 켜고 실행할 때만 받는다.
+# 저장소에 든 자료를 GitHub Pages 에 올린다. 새 자료는 월요일마다, 또는 사람이 '자료 새로 받기'를 켜고 실행할 때만 받는다.
 # 받기 · 검사가 하나라도 실패하면 저장소에도 화면에도 아무것도 바뀌지 않는다. 통과한 자료는 저장소에 먼저 넣고 그대로 올린다.
 # API 키는 저장소의 Actions 비밀값 GENRANK_API_KEY 에만 있다.
 name: 자료 받아 올리기
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 0 * * 1"     # 월요일 09:17 (한국 시각). 한국 순위는 일요일 새벽에 다 잰다
   workflow_dispatch:
     inputs:
       refresh:
