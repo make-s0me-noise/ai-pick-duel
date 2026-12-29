@@ -1,9 +1,9 @@
 "use strict";
 /* 화면은 data/ 의 파일만 읽는다. 값은 모두 textContent 로 넣는다. */
-const ROUNDS = 5, FIRST = "services-fitness-gyms";      // 처음 보여 줄 분야
+const FIRST = "services-fitness-gyms";                  // 처음 보여 줄 분야
 const $ = (id) => document.getElementById(id);
 const files = new Map();
-let index = null, game = null;
+let index = null;
 
 function el(tag, cls, text, more = {}) {
   const e = document.createElement(tag);
@@ -81,7 +81,7 @@ function result(d, i, j) {
   box.append(...why(d, i, j, x, 6), numbers(x), share(d, x));
   return box;
 }
-/* 순위 흐름 · 함께 나온 횟수 · 참고 사이트. 퀴즈의 답과 자세히 보기가 함께 쓴다 */
+/* 순위 흐름 · 함께 나온 횟수 · 참고 사이트 (둘이 견주기의 자세히 보기) */
 function why(d, i, j, x, most) {
   const facts = el("ul", "facts"), out = [];
   if (x.gap.a !== x.gap.b) facts.append(el("li", "", `가장 크게 갈린 AI: ${x.gap.name} (‘${x.a.name}’ ${x.gap.a}번, ‘${x.b.name}’ ${x.gap.b}번)`));
@@ -95,7 +95,8 @@ function why(d, i, j, x, most) {
   out.push(el("p", "soft", "함께 나온 횟수와 참고한 사이트는 순위에 넣지 않는 AI의 답까지 센 수라, 위 횟수보다 클 수 있습니다."));
   return out;
 }
-/* 고르기 도우미: 여러 AI가 말한 이름 + 많이 상담한 까닭 → 붙여 넣을 질문. 두 자료는 서로 묶지 않는다(상담 자료에는 회사 이름이 없다) */
+/* 분야로 보기 (첫 화면, 12-29 사장: 한 화면으로 잇고 맞혀 보기는 뺀다): 1 AI마다 가장 자주 말한 이름 → 2 그 답이 참고한 곳 → 3~5 여러 AI가 말한 이름 + 많이 상담한 까닭으로 붙여 넣을 질문.
+   GenRank 자료와 상담 자료는 서로 묶지 않는다(상담 자료에는 회사 이름이 없다) */
 const MOST = 4, FEWEST = 2, AIS = 5, USUAL = 6, SCATTERED = 1 / 6;     // USUAL: 한국 순위가 세는 AI 수 (fetch_data.py 의 USUAL_AIS)
 const total = (b) => sum(b.mentions), spoke = (b) => b.mentions.filter((n) => n > 0).length;
 let consult = null, wish = "";
@@ -146,7 +147,7 @@ function question(d, picks, c, mine) {
 const helpAddress = (key, picks) => "#" + ["help", key, ...(picks || []).map((b) => b.slug)].map(encodeURIComponent).join("/");
 function namesCard(d, picks, chosen) {
   const box = el("div", "card"), list = el("ul", "names"), n = d.ais.length, all = sum(d.trials), go = (next) => { location.replace(helpAddress(d.key, next)); };
-  box.append(el("h2", "", "1. AI들이 자주 말한 이름"));
+  box.append(el("h2", "", "3. 견줄 이름"));
   box.append(el("p", "soft", (chosen ? "직접 바꾼 이름입니다. " : `AI ${n}곳 중 ${AIS}곳 이상이 한 번이라도 말한 이름을 많이 나온 순서로 골랐습니다. `) + "품질이나 가격을 본 것이 아닙니다."));
   if (n < USUAL) box.append(el("p", "soft", `이번 자료에는 AI ${USUAL}곳 중 ${n}곳의 답만 들어 있습니다.`));
   if (picks.length < FEWEST) box.append(el("p", "note", (chosen ? "" : shortage(d, picks.length) + " ") + `아래 ‘이름 더하기’에서 ${chosen ? "하나 더" : `${FEWEST}개부터 ${MOST}개까지 직접`} 골라 주세요.`));
@@ -182,7 +183,7 @@ function questionCard(d, picks, c) {
     for (const x of [b, duelOff]) { x.setAttribute("aria-disabled", "true"); x.setAttribute("aria-describedby", "help-why"); }
     $("help-wish").oninput = () => { wish = $("help-wish").value.trim(); };
     row.append(b, duelOff);
-    box.append(el("h2", "", "2. 이대로 물어보세요"), why, row);
+    box.append(el("h2", "", "4. 붙여 넣을 질문"), why, row);
     return box;
   }
   const write = () => { text.textContent = question(d, picks, c, wish); };
@@ -190,7 +191,7 @@ function questionCard(d, picks, c) {
   $("help-wish").oninput = () => { wish = $("help-wish").value.trim(); write(); };
   b.onclick = () => copy(b, text.textContent);
   row.append(b, el("a", "", "앞의 둘만 자세히 견주기", { href: address(d.key, picks[0].slug, picks[1].slug) }));
-  box.append(el("h2", "", "2. 이대로 물어보세요"), el("p", "soft", "복사해서 평소 쓰는 AI나 매장 상담 창에 붙여 넣으세요."), row, text);
+  box.append(el("h2", "", "4. 붙여 넣을 질문"), el("p", "soft", "복사해서 평소 쓰는 AI나 매장 상담 창에 붙여 넣으세요."), row, text);
   return box;
 }
 /* 지점에 보낼 문의문 (헬스장만). 휴대폰 시험을 통과하기 전에는 주소에 ?visit 를 붙였을 때만 보인다 */
@@ -215,7 +216,7 @@ function visitCard(picks) {
 }
 function checkCard(d, c) {
   const box = el("div", "card"), list = el("ol", "check");
-  box.append(el("h2", "", "3. 먼저 확인할 것"));
+  box.append(el("h2", "", "5. 먼저 확인할 것"));
   if (!c) { box.append(el("p", "soft", "이 분야와 맞는 소비자상담 자료가 없거나 너무 적어, 상담 까닭은 보여 드리지 않습니다.")); return box; }
   box.append(el("p", "soft", `${span(c.months)} 전국 소비자상담에서 이 품목을 상담한 ${c.n.toLocaleString("ko")}건의 까닭입니다. 회사 이름은 자료에 없어, 위 브랜드에 대한 상담이 아닙니다.` + (c.few ? " 상담이 적어 참고만 하세요." : "")));
   for (const t of c.top) {
@@ -228,6 +229,81 @@ function checkCard(d, c) {
   box.append(list, el("p", "soft", `센 품목: ${c.items.join(", ")}. 단순 문의는 순서에서 뺐습니다. 자료: 공정거래위원회 1372 소비자상담 (공공데이터포털). 확인할 것은 이 화면이 쓴 말입니다.`));
   return box;
 }
+/* 1. AI마다 가장 자주 말한 이름. 한 AI 안에서 가장 많은 횟수가 둘 이상의 이름에 같으면 그 AI 는 어느 쪽으로도 세지 않고 '같은 횟수' 로 적는다 */
+function firsts(d) {
+  const top = d.ais.map((_, k) => { const m = Math.max(...d.brands.map((b) => b.mentions[k])); return m ? d.brands.filter((b) => b.mentions[k] === m) : []; });
+  const solo = (b) => top.filter((t) => t.length === 1 && t[0] === b).length;
+  const lead = [...d.brands].sort((p, q) => solo(q) - solo(p) || total(q) - total(p))[0], same = (b) => b === lead || akin(b.name, lead.name);
+  const off = top.map((t, k) => ({ ai: d.ais[k].name, b: t[0], one: t.length === 1 })).filter((x) => x.one && !same(x.b));
+  const times = (b) => off.filter((x) => x.b === b).length;
+  const rival = (off.length ? off.map((x) => x.b).sort((p, q) => times(q) - times(p) || total(q) - total(p))
+    : d.brands.filter((b) => !same(b)).sort((p, q) => total(q) - total(p)))[0];
+  return { top, same, lead, rival, off, n: top.filter((t) => t.length).length, agree: top.filter((t) => t.length === 1 && same(t[0])).length, tied: top.filter((t) => t.length > 1).length };
+}
+function firstsCard(d) {
+  const box = el("div", "card"), list = el("ul", "ais"), row = el("div", "row"), x = d.brands.length < FEWEST ? null : firsts(d);
+  box.append(el("h2", "", `1. AI ${d.ais.length}곳이 가장 자주 말한 이름`));
+  if (!x || x.n < 2 || !x.rival) { box.append(el("p", "soft", "이 분야는 이번 자료에 견줄 답이 모자랍니다.")); return box; }
+  box.append(el("p", "say", !x.agree ? `AI ${x.n}곳이 가장 자주 말한 이름이 하나로 모이지 않았어요`
+    : x.off.length ? `AI ${x.n}곳 중 ${x.agree}곳은 ‘${x.lead.name}’, ${x.off.length}곳은 다른 이름을 가장 자주 말했어요`
+    : x.agree === x.n ? `AI ${x.n}곳 모두 ‘${x.lead.name}’ 쪽을 가장 자주 말했어요`
+    : `AI ${x.n}곳 중 ${x.agree}곳이 ‘${x.lead.name}’ 쪽을 가장 자주 말했어요`));
+  x.top.forEach((t, k) => {
+    const li = el("li"), names = t.slice(0, 3).map((b) => b.name).join(" · ") + (t.length > 3 ? ` 외 ${t.length - 3}` : "");
+    li.append(el("span", "soft", d.ais[k].name), el("b", "", t.length ? names : "이름을 말하지 않음"));
+    if (t.length) li.append(el("span", "soft", `${d.trials[k]}번 중 ${t[0].mentions[k]}번` + (t.length > 1 ? " · 같은 횟수" : x.same(t[0]) ? "" : " · 다른 이름")));
+    list.append(li);
+  });
+  row.append(el("a", "go", `‘${x.lead.name}’ 대 ‘${x.rival.name}’ 대결 보기`, { href: address(d.key, x.lead.slug, x.rival.slug) }));
+  box.append(list, row, el("p", "soft", "같은 질문을 여러 번 물어 답에 나온 횟수만 센 것이라, 좋다는 평가가 아닙니다. 횟수가 적으면 우연일 수 있습니다."));
+  return box;
+}
+/* 2. 그 답이 참고한 곳. 같은 곳의 다른 주소는 하나로 묶고, 누구나 글을 올리는 곳(블로그 · 영상 · 커뮤니티)은 표시한다 — 아래 목록에 있는 곳만 그렇게 센다 */
+const SITE_KO = { "blog.naver.com": "네이버 블로그", "m.blog.naver.com": "네이버 블로그", "cafe.naver.com": "네이버 카페", "product.shopping.naver.com": "네이버 쇼핑", "youtube.com": "유튜브",
+  "reddit.com": "레딧", "a-ha.io": "아하", "instagram.com": "인스타그램", "namu.wiki": "나무위키", "arca.live": "아카라이브", "clien.net": "클리앙", "brunch.co.kr": "브런치", "v.daum.net": "다음 뉴스", "genrank.com": "GenRank.com" };
+const ANYONE = ["blog.naver.com", "m.blog.naver.com", "cafe.naver.com", "youtube.com", "reddit.com", "a-ha.io", "instagram.com", "namu.wiki", "arca.live", "clien.net", "brunch.co.kr", "note.com", "m.ruliweb.com", "en.wikipedia.org"];
+const anyone = (domain) => ANYONE.includes(domain) || /\.(tistory|blogspot)\.com$/.test(domain);
+function cited(d) {
+  const rows = new Map();
+  for (const s of d.sites) {
+    const name = SITE_KO[s.domain] || s.domain, r = rows.get(name) || { name, n: 0, anyone: anyone(s.domain) };
+    r.n += sum(Object.values(s.by));
+    rows.set(name, r);
+  }
+  return [...rows.values()].filter((r) => r.n > 0).sort((p, q) => q.n - p.n);
+}
+function sitesCard(d) {
+  const rows = cited(d), box = el("div", "card"), list = el("ol", "check"), all = sum(rows.map((r) => r.n));
+  box.append(el("h2", "", "2. 그 답이 참고한 곳"));
+  if (!all) { box.append(el("p", "soft", "이 분야는 답이 참고한 곳의 자료가 없습니다.")); return box; }
+  box.append(el("p", "say", `가장 많이 참고한 곳은 ${rows[0].name}`));
+  for (const r of rows.slice(0, 5)) {
+    const li = el("li"), bar = el("span", "part");
+    bar.append(el("i"));
+    bar.firstChild.style.width = r.n / rows[0].n * 100 + "%";
+    li.append(el("b", "", r.name), el("span", "soft", ` ${r.n.toLocaleString("ko")}번` + (r.anyone ? " · 누구나 글을 올리는 곳" : "")), bar);
+    list.append(li);
+  }
+  box.append(list);
+  const share = Math.round(sum(rows.filter((r) => r.anyone).map((r) => r.n)) / all * 100);
+  if (share >= 30) box.append(el("p", "note", `참고한 횟수의 ${share}%가 블로그 · 영상 · 커뮤니티처럼 누구나 글을 올리는 곳입니다. 광고나 협찬 글이 섞여 있을 수 있으니 공식 안내도 함께 확인하세요.`));
+  box.append(el("p", "soft", `이 분야에서 자주 나온 이름 ${d.brands.length}개를 말한 답이 참고한 횟수를 더했습니다 (자주 참고한 ${d.sites.length}곳까지). 한 답이 여러 이름을 말하면 겹쳐 세고, 순위에 넣지 않는 AI의 답도 들어 있습니다.`));
+  return box;
+}
+/* 첫 화면 맨 위: AI들의 답이 가장 갈린 분야. 분야 파일을 모두 읽어야 해서 화면을 먼저 그린 뒤 채운다. 읽지 못한 분야는 빼고, 갈린 분야가 없으면 칸을 숨긴다 */
+function kinds(d) {
+  const seen = [];
+  for (const t of firsts(d).top) if (t.length === 1 && !seen.some((b) => b === t[0] || akin(b.name, t[0].name))) seen.push(t[0]);
+  return seen.length;
+}
+async function showSplit() {
+  const all = (await Promise.all(index.categories.map((c) => category(c.key).catch(() => null)))).filter((d) => d && d.brands.length >= FEWEST);
+  const rows = all.map((d) => ({ d, n: kinds(d) })).filter((r) => r.n > 1).sort((p, q) => q.n - p.n).slice(0, 5), row = el("div", "row");
+  if (!rows.length) return;
+  for (const r of rows) row.append(el("a", "go", `${r.d.name} · ${r.n}가지`, { href: helpAddress(r.d.key) }));
+  $("split").replaceChildren(el("h2", "", "AI들의 답이 가장 갈린 분야"), el("p", "soft", `AI ${USUAL}곳이 가장 자주 말한 이름이 몇 가지로 갈렸는지 센 것입니다. 누르면 아래에 그 분야가 열립니다.`), row);
+  $("split").hidden = false;
+}
 async function showHelp(key, slugs) {
   const [d, c] = await Promise.all([category(key), advice(key)]);
   const chosen = [...new Set(slugs)].map((s) => d.brands.find((b) => b.slug === s)).filter(Boolean).slice(0, MOST), auto = common(d);
@@ -235,6 +311,7 @@ async function showHelp(key, slugs) {
   const mine = chosen.length >= FEWEST || (chosen.length > 0 && auto.length < FEWEST);
   options($("help-cat"), index.categories.map((x) => [x.key, x.name]), key);
   const picks = mine ? chosen : auto;
+  $("look").replaceChildren(firstsCard(d), sitesCard(d));
   $("helper").replaceChildren(namesCard(d, picks, mine), questionCard(d, picks, c), ...(visitOpen(key) ? [visitCard(picks)] : []), checkCard(d, c));
 }
 const helpLink = (d) => el("a", "", `‘${d.name}’ 고를 때 물어볼 질문 보기`, { href: helpAddress(d.key) });
@@ -286,71 +363,9 @@ async function randomDuel() {
   location.hash = address(d.key, d.brands[i].slug, d.brands[j].slug);
 }
 
-/* 맞혀 보기 — 차이가 뚜렷한 대결만 낸다. 한쪽 이름이 다른 쪽에 들어 있으면(하기스 · 하기스 네이처메이드) 같은 브랜드라 내지 않는다 */
+/* 한쪽 이름이 다른 쪽에 들어 있으면(하기스 · 하기스 네이처메이드) 같은 브랜드로 본다 */
 const plain = (s) => s.toLowerCase().replace(/[^0-9a-z가-힣]/g, "");
 const akin = (a, b) => plain(a).includes(plain(b)) || plain(b).includes(plain(a));
-function fair(d) {
-  const pairs = [];
-  for (let i = 0; i < d.brands.length; i++) for (let j = 0; j < d.brands.length; j++)
-    if (i !== j && duel(d, i, j).clear && !akin(d.brands[i].name, d.brands[j].name)) pairs.push([i, j]);
-  return pairs;
-}
-async function newGame() {
-  const keys = index.categories.map((c) => c.key), rounds = [];
-  while (keys.length && rounds.length < ROUNDS) {
-    const d = await category(keys.splice(Math.floor(Math.random() * keys.length), 1)[0]), pairs = fair(d);
-    if (pairs.length) rounds.push([d, ...any(pairs)]);
-  }
-  game = { rounds, at: 0, marks: [] };
-}
-function dots() {
-  const box = el("div", "dots");
-  for (let n = 0; n < game.rounds.length; n++) box.append(el("i", game.marks[n] === undefined ? "" : game.marks[n] ? "ok" : "no"));
-  box.setAttribute("role", "img");
-  box.setAttribute("aria-label", `${game.rounds.length}문제 중 ${game.marks.length}문제 풀었고 ${game.marks.filter(Boolean).length}개 맞힘`);
-  return box;
-}
-function renderQuiz() {
-  const card = el("div", "card");
-  card.append(dots());
-  if (game.at >= game.rounds.length) return finish(card);
-  const [d, i, j] = game.rounds[game.at], x = duel(d, i, j), answer = x.A > x.B ? "a" : "b";
-  card.append(el("p", "soft", `${game.at + 1}번째 문제 · ${d.name}`), el("h2", "", "AI들이 더 자주 말한 쪽은 어디일까요?"));
-  const vs = el("div", "vs"), after = el("div", "", undefined, { ariaLive: "polite" });
-  const buttons = ["a", "b"].map((s) => el("button", s, x[s].name, { type: "button" }));
-  buttons.forEach((b, n) => {
-    b.onclick = () => {
-      const ok = (n ? "b" : "a") === answer;
-      game.marks.push(ok);
-      buttons.forEach((o, m) => { o.disabled = true; if ((m ? "b" : "a") !== answer) o.classList.add("lose"); });
-      card.firstChild.replaceWith(dots());
-      const next = el("button", "main", game.at + 1 < game.rounds.length ? "다음 문제" : "결과 보기", { type: "button" });
-      next.onclick = () => { game.at++; renderQuiz(); };
-      const more = el("a", "", "이 대결 자세히 보기", { href: address(d.key, x.a.slug, x.b.slug) }), row = el("div", "row");
-      row.append(next, more, helpLink(d));
-      after.append(el("p", "say", ok ? "맞았어요!" : "아쉬워요."), el("p", "soft", `${x.trials}번 물어 ‘${x.a.name}’ ${x.A}번, ‘${x.b.name}’ ${x.B}번 나왔어요.`), legend(x), perAi(x), row, ...why(d, i, j, x, 3));
-      next.focus({ preventScroll: true });
-    };
-  });
-  vs.append(...buttons);
-  card.append(vs, after);
-  $("quiz").replaceChildren(card);
-}
-function finish(card) {
-  const ok = game.marks.filter(Boolean).length, n = game.rounds.length;
-  const word = ok === n ? "AI 마음을 다 읽었네요" : ok >= n / 2 ? "AI 눈치가 꽤 빠르네요" : "AI 생각은 우리와 많이 다르네요";
-  if (n) card.append(el("h2", "", `${n}문제 중 ${ok}개 맞혔어요`), el("p", "", word));
-  else card.append(el("h2", "", "지금은 낼 문제가 없습니다"), el("p", "", "차이가 뚜렷한 대결이 이번 자료에 없습니다. 다음 주 자료에서 다시 풀어 보세요."));
-  const row = el("div", "row"), again = el("button", "main", "새 문제 풀기", { type: "button" }), tell = el("button", "", "결과 복사", { type: "button" });
-  again.onclick = () => start(newGame);
-  tell.onclick = () => copy(tell, `AI 픽 대결: ${n}문제 중 ${ok}개 맞혔어요. ${game.marks.map((m) => m ? "🟦" : "⬜").join("")} ${location.href.split("#")[0]}`);
-  row.append(again, ...(n ? [tell] : []));
-  card.append(row);
-  $("quiz").replaceChildren(card);
-}
-async function start(first) {
-  try { await first(); renderQuiz(); } catch (e) { fail(e); }
-}
 
 function fail(e) {
   $("problem").textContent = (e && e.message || "문제가 생겼습니다") + ". 새로고침해 주세요.";
@@ -360,19 +375,18 @@ async function route() {
   $("problem").hidden = true;
   let p;
   try { p = location.hash.slice(1).split("/").map(decodeURIComponent); } catch { p = []; }
-  const at = ["duel", "quiz"].includes(p[0]) ? p[0] : "help", known = (k) => index.categories.some((c) => c.key === k);
-  for (const x of ["help", "duel", "quiz"]) { $(x).hidden = x !== at; $("tab-" + x).setAttribute("aria-pressed", String(x === at)); }
+  const at = p[0] === "duel" ? "duel" : "help", known = (k) => index.categories.some((c) => c.key === k);       // 예전 주소(#quiz)는 첫 화면으로
+  for (const x of ["help", "duel"]) { $(x).hidden = x !== at; $("tab-" + x).setAttribute("aria-pressed", String(x === at)); }
   $("board").hidden = at !== "duel";
   try {
     if (at === "duel") await showDuel(known(p[1]) ? p[1] : index.categories[0].key, p[2], p[3]);
-    else if (at === "help") await showHelp(known(p[1]) ? p[1] : known(FIRST) ? FIRST : index.categories[0].key, p.slice(2));
-    else if (!game) await start(newGame);
+    else await showHelp(known(p[1]) ? p[1] : known(FIRST) ? FIRST : index.categories[0].key, p.slice(2));
   } catch (e) { fail(e); }
 }
 async function begin() {
   try { index = await read("index.json"); } catch (e) { return fail(e); }
   $("source").textContent = `출처: GenRank.com · ${index.window[0]} 주부터 ${index.window[1]} 주까지, 한국어 질문에 대한 AI 답변`;
-  for (const x of ["help", "duel", "quiz"]) $("tab-" + x).onclick = () => { location.hash = "#" + x; };
+  for (const x of ["help", "duel"]) $("tab-" + x).onclick = () => { location.hash = "#" + x; };
   $("help-cat").onchange = () => { location.hash = helpAddress($("help-cat").value); };
   $("shuffle").onclick = () => randomDuel().catch(fail);
   const go = () => { location.hash = address($("pick-cat").value, $("pick-a").value, $("pick-b").value); };
@@ -380,5 +394,6 @@ async function begin() {
   $("pick-a").onchange = $("pick-b").onchange = go;
   addEventListener("hashchange", route);
   route();
+  showSplit().catch(() => {});
 }
 begin();

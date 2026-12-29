@@ -24,16 +24,6 @@ nav button[aria-pressed=true],.main{background:var(--ink);color:var(--bg);border
 .picks .a select{border-left:6px solid var(--a)}
 .picks .b select{border-left:6px solid var(--b)}
 .soft{color:var(--soft);font-size:14px;margin:4px 0}
-.vs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 8px}
-.vs button{min-height:120px;font-size:20px;font-weight:700;line-height:1.35;border-width:2px}
-.vs .a{border-color:var(--a)}
-.vs .b{border-color:var(--b)}
-.vs button:disabled{cursor:default;color:var(--ink);opacity:1}
-.vs button.lose{opacity:.55}
-.dots{display:flex;gap:6px;margin:0 0 12px}
-.dots i{width:28px;height:6px;border-radius:3px;background:var(--track)}
-.dots i.ok{background:var(--ink)}
-.dots i.no{background:var(--soft);opacity:.5}
 .say{font-size:20px;font-weight:700;margin:16px 0 4px}
 .key{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-weight:700;margin:18px 0 6px}
 .key span:first-child{text-align:right}
@@ -62,6 +52,13 @@ details[open] summary::before{content:"▾ "}
 footer{padding:12px 16px 48px;color:var(--soft);font-size:13px}
 footer p{margin:4px 0}
 a{color:inherit}
+a.go{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-weight:600}
+a.go:hover{border-color:var(--soft)}
+.ais{list-style:none;margin:12px 0 0;padding:0}
+.ais li{display:grid;grid-template-columns:minmax(0,9.5em) 1fr;column-gap:12px;align-items:baseline;border-top:1px solid var(--line);padding:10px 0}
+.ais .soft{margin:0}
+.ais li .soft:last-child:not(:first-child){grid-column:2}
+.picks h2{margin:0}
 #board ul{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 #board a{display:block;height:100%;border:1px solid var(--line);border-radius:12px;padding:10px 14px;text-decoration:none}
 #board a:hover{border-color:var(--soft)}

@@ -125,7 +125,7 @@ class Helper(unittest.TestCase):
 
     def test_it_is_the_first_screen_and_never_says_recommended(self):
         self.assertLess(self.page.index('id="tab-help"'), self.page.index('id="tab-duel"'))
-        self.assertLess(self.page.index('id="tab-duel"'), self.page.index('id="tab-quiz"'))
+        self.assertNotIn('id="tab-quiz"', self.page)                 # 12-29 사장: 맞혀 보기는 뺀다
         self.assertIn('좋다는 평가가 아닙니다', self.js)
         for w in ("추천 후보", "추천 브랜드", "베스트", "최고의"):
             self.assertNotIn(w, self.js + self.page)

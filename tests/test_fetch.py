@@ -149,6 +149,36 @@ class Cautions(unittest.TestCase):
         self.assertIn('x.setAttribute("aria-disabled", "true")', card)
         self.assertIn("function shortage(d, k)", js)
 
+    def test_the_first_screen_compares_the_ais_then_shows_where_the_answers_came_from(self):
+        """12-29 사장: AI 6곳의 답 비교 → 답이 참고한 곳 → 물어볼 질문을 한 화면으로 잇는다. 맞혀 보기는 뺀다."""
+        root = Path(__file__).resolve().parents[1]
+        js, page = (root / "site" / "app.js").read_text(encoding="utf-8"), (root / "site" / "index.html").read_text(encoding="utf-8")
+        show = js.split("async function showHelp(key, slugs) {")[1].split("\n}\n")[0]
+        self.assertIn('$("look").replaceChildren(firstsCard(d), sitesCard(d));', show)
+        for before, after in (('id="split"', 'id="look"'), ('id="look"', 'id="help-wish"'), ('id="help-wish"', 'id="helper"')):
+            self.assertLess(page.index(before), page.index(after))
+        for gone in ('id="tab-quiz"', 'id="quiz"'):
+            self.assertNotIn(gone, page)
+        for gone in ("renderQuiz", "newGame", "ROUNDS"):
+            self.assertNotIn(gone, js)
+        card = js.split("function firstsCard(d) {")[1].split("\n}\n")[0]
+        self.assertIn("address(d.key, x.lead.slug, x.rival.slug)", card)                            # 대결 화면으로 가는 링크
+        self.assertIn("좋다는 평가가 아닙니다", card)
+        # 한 AI 안에서 가장 많은 횟수가 여러 이름에 같으면 어느 쪽으로도 세지 않는다
+        self.assertIn("t.length === 1 && t[0] === b", js.split("function firsts(d) {")[1].split("\n}\n")[0])
+        sites = js.split("function sitesCard(d) {")[1].split("\n}\n")[0]
+        self.assertIn("한 답이 여러 이름을 말하면 겹쳐 세고", sites)                                  # 더한 수라는 것을 늘 적는다
+        self.assertIn("광고나 협찬 글이 섞여 있을 수 있으니", sites)
+
+    def test_every_category_has_answers_and_sites_to_show(self):
+        files = sorted((Path(__file__).resolve().parents[1] / "site" / "data" / "c").glob("*.json"))
+        self.assertEqual(len(files), 24)
+        for p in files:
+            d = json.loads(p.read_text(encoding="utf-8"))
+            said = sum(1 for k in range(len(d["ais"])) if max(b["mentions"][k] for b in d["brands"]) > 0)
+            self.assertGreaterEqual(said, 2, d["name"])                                             # 견줄 AI 가 둘 이상
+            self.assertTrue(d["sites"] and all(isinstance(n, int) and n > 0 for x in d["sites"] for n in x["by"].values()), d["name"])
+
 
 class Call(unittest.TestCase):
     def client(self, opener):
