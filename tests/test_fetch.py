@@ -108,6 +108,48 @@ class Collect(unittest.TestCase):
             self.assertEqual(json.loads((Path(t) / "data" / "c" / "k.json").read_text(encoding="utf-8"))["name"], "카페")
 
 
+class Cautions(unittest.TestCase):
+    """12-26 사장: 처음에 넣어 줄 이름이 모자라도 화면은 열고 까닭을 알린다 (안 A). 받을 때는 막지 않고 기록만 한다."""
+    @staticmethod
+    def cat(ais, brands):
+        return {"ais": [{}] * ais, "brands": [{"name": n, "mentions": m} for n, m in brands]}
+
+    def test_the_first_names_follow_the_same_rule_as_the_page(self):
+        d = self.cat(6, [("가", [5, 4, 3, 2, 1, 0]), ("나", [9, 9, 0, 0, 9, 9]), ("하기스", [3, 3, 3, 3, 3, 3]), ("하기스 네이처메이드", [2, 2, 2, 2, 2, 2]),
+                         ("다", [1, 1, 1, 1, 1, 1]), ("라", [1, 1, 1, 1, 1, 0]), ("마", [1, 1, 1, 1, 0, 1])])
+        self.assertEqual(fetch_data.common(d), ["하기스", "가", "다", "라"])      # 네 곳만 말한 '나' 와 이름이 겹치는 것은 빠지고, 넷까지만
+        js = (Path(__file__).resolve().parents[1] / "site" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("const MOST = 4, FEWEST = 2, AIS = 5, USUAL = 6,", js)
+        self.assertEqual((fetch_data.MOST, fetch_data.FEWEST, fetch_data.COMMON_AIS, fetch_data.USUAL_AIS), (4, 2, 5, 6))
+        self.assertIn("out.length < MOST && spoke(b) >= AIS && !out.some((o) => akin(o.name, b.name))", js)
+
+    def test_thin_categories_are_noted_but_not_blocked(self):
+        ok = self.cat(6, [("가", [1] * 6), ("나", [1] * 6)])
+        five = self.cat(5, [("가", [1] * 5), ("나", [1] * 5)])
+        split = self.cat(6, [("가", [1] * 6), ("나", [1, 1, 1, 1, 0, 0])])
+        for d in (ok, five, split):
+            d["common"] = len(fetch_data.common(d))
+        notes = fetch_data.cautions({"ok": ok, "five": five, "split": split}, ["gone"])
+        self.assertEqual([(n["key"], n["why"][:9]) for n in notes], [("gone", "자료가 적어 뺌"), ("five", "AI 5곳만 집계"), ("split", "AI 5곳 이상이")])
+        self.assertIn("1개", notes[2]["why"])
+
+    def test_the_index_says_when_it_was_fetched_and_what_to_watch(self):
+        from datetime import datetime, timezone
+        index, files = fetch_data.collect(Fake(), ["k"], lambda s: None, now=datetime(2026, 12, 28, 0, 17, tzinfo=timezone.utc))
+        self.assertEqual(index["fetched"], "2026-12-28T09:17+09:00")              # 한국 시각으로 적는다
+        self.assertEqual(files["k"]["common"], 0)                                 # 시험 자료는 AI 세 곳뿐 — 다섯 곳 기준을 채울 수 없다
+        self.assertEqual([n["key"] for n in index["cautions"]], ["k", "k"])
+        self.assertEqual(index["categories"], [{"key": "k", "name": "카페"}])     # 목록의 모양은 그대로 (화면 · 검사가 읽는다)
+
+    def test_the_page_does_not_read_a_missing_name(self):
+        """12-26 모의 시험: 처음 이름이 0 · 1개면 questionCard 가 없는 이름의 slug 를 읽다 멈췄다."""
+        js = (Path(__file__).resolve().parents[1] / "site" / "app.js").read_text(encoding="utf-8")
+        card = js.split("function questionCard(d, picks, c) {")[1].split("\nfunction ")[0]
+        self.assertLess(card.index("if (picks.length < FEWEST) {"), card.index("picks[0].slug"))      # 둘이 안 되면 먼저 돌아간다
+        self.assertIn('x.setAttribute("aria-disabled", "true")', card)
+        self.assertIn("function shortage(d, k)", js)
+
+
 class Call(unittest.TestCase):
     def client(self, opener):
         self.slept = []

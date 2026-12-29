@@ -7,7 +7,9 @@ import argparse
 import html
 import json
 import math
+import re
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote
 
@@ -16,6 +18,8 @@ import genrank
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "site" / "data"
 BRANDS, WEEKS, SITES = 12, 12, 12
+USUAL_AIS, COMMON_AIS, MOST, FEWEST = 6, 5, 4, 2      # 한국 순위는 AI 여섯 곳을 센다. 화면(app.js)은 다섯 곳 이상이 말한 이름을 넷까지 먼저 넣고, 둘은 있어야 견준다
+KST = timezone(timedelta(hours=9))
 AI_KO = {"Naver AI Briefing": "네이버 AI 브리핑", "Naver AI Tab": "네이버 AI 탭", "Google AI Overviews": "구글 AI 개요"}
 
 
@@ -83,6 +87,32 @@ def usable(d: dict) -> bool:
     return len(d["brands"]) >= 4 and len(d["ais"]) >= 3 and all(t > 0 for t in d["trials"])
 
 
+def _plain(s: str) -> str:
+    return re.sub(r"[^0-9a-z가-힣]", "", s.lower())
+
+
+def common(d: dict) -> list[str]:
+    """화면이 처음에 넣어 줄 이름 (app.js 의 common 과 같은 규칙): 다섯 곳 이상이 한 번이라도 말한 것을 많이 나온 순서로, 이름이 겹치면 하나만."""
+    out = []
+    for b in sorted(d["brands"], key=lambda b: -sum(b["mentions"])):
+        akin = any(_plain(o) in _plain(b["name"]) or _plain(b["name"]) in _plain(o) for o in out)
+        if len(out) < MOST and sum(1 for n in b["mentions"] if n > 0) >= COMMON_AIS and not akin:
+            out.append(b["name"])
+    return out
+
+
+def cautions(files: dict, dropped: list[str]) -> list[dict]:
+    """갱신을 막지 않는 주의 (12-26 사장: 안 A — 후보가 모자라도 화면은 열고 까닭을 알린다, 받을 때는 기록만).
+    화면은 이런 분야에서 처음 이름을 비우거나 하나만 넣고 직접 고르게 한다."""
+    out = [{"key": k, "why": "자료가 적어 뺌"} for k in dropped]
+    for k, d in files.items():
+        if len(d["ais"]) < USUAL_AIS:
+            out.append({"key": k, "why": f"AI {len(d['ais'])}곳만 집계됨 (보통 {USUAL_AIS}곳)"})
+        if d["common"] < FEWEST:
+            out.append({"key": k, "why": f"AI {COMMON_AIS}곳 이상이 말한 이름이 {d['common']}개 — 화면에서 직접 고르게 됨"})
+    return out
+
+
 class Fresh(Exception):
     """이미 그 주 자료를 갖고 있다 — 다시 받지 않는다 (실패가 아님)."""
 
@@ -106,7 +136,7 @@ def measured(runs: list[dict]) -> str | None:
     return week if done else None
 
 
-def collect(client, keys: list[str], say=print, have: str | None = None) -> tuple[dict, dict]:
+def collect(client, keys: list[str], say=print, have: str | None = None, now: datetime | None = None) -> tuple[dict, dict]:
     """have = 지금 갖고 있는 자료의 주. 측정이 끝난 가장 새 주가 그것과 같으면 한 번만 묻고 멈춘다 —
     월요일에 측정이 안 끝났을 때를 대비해 화 · 수에도 예약을 돌리되, 이미 받았으면 72번을 다시 부르지 않게 (12-29)."""
     week = measured(client.get("/runs", weeks=2)["runs"])
@@ -119,13 +149,16 @@ def collect(client, keys: list[str], say=print, have: str | None = None) -> tupl
         d = shape(client.get(f"/categories/{k}/matrix", limit=BRANDS), client.get(f"/categories/{k}/graph", nodes=BRANDS + 5, min_answers=1, domains=SITES),
                   client.get(f"/categories/{k}/history", weeks=WEEKS, top=BRANDS))
         if usable(d):
+            d["common"] = len(common(d))                 # 화면이 처음에 넣어 줄 이름 수 (0 · 1 이면 화면이 직접 고르게 한다)
             files[k] = d
         say(f"{k} {'받음' if k in files else '자료가 적어 뺌'}")
     if len(files) < len(keys) * 0.8:
         raise genrank.Stop(f"받은 분야가 너무 적습니다 ({len(files)}/{len(keys)})")
     first = next(iter(files.values()))
     index = {"source": "GenRank.com", "week": first["week"], "window": first["window"],
-             "categories": [{"key": k, "name": d["name"]} for k, d in files.items()]}
+             "categories": [{"key": k, "name": d["name"]} for k, d in files.items()],
+             "fetched": (now or datetime.now(KST)).astimezone(KST).isoformat(timespec="minutes"),      # 받은 때 — 월요일에 이 날짜가 지난주면 갱신이 안 된 것
+             "cautions": cautions(files, [k for k in keys if k not in files])}
     return index, files
 
 
@@ -153,7 +186,9 @@ def main(argv=None) -> int:
         print("멈춤:", e, file=sys.stderr)
         return 1
     save(index, files)
-    print(f"분야 {len(files)}개 · 부른 횟수 {c.calls} · 남은 횟수 하루 {c.left.get('day')} 한 달 {c.left.get('month')}")
+    for w in index["cautions"]:                         # 막지 않는다. 실행 기록과 index.json 에만 남긴다
+        print(f"주의: {w['key']} — {w['why']}")
+    print(f"분야 {len(files)}개 · 주의 {len(index['cautions'])}건 · 부른 횟수 {c.calls} · 남은 횟수 하루 {c.left.get('day')} 한 달 {c.left.get('month')}")
     return 0
 
 

@@ -13,6 +13,7 @@ nav{display:flex;gap:8px;margin-bottom:16px}
 button,select,input{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 14px}
 button{cursor:pointer}
 button:hover{border-color:var(--soft)}
+button[aria-disabled=true]{opacity:.5;cursor:not-allowed}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 nav button[aria-pressed=true],.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:0 0 16px}
