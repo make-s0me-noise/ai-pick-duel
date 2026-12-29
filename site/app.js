@@ -346,7 +346,7 @@ async function route() {
 }
 async function begin() {
   try { index = await read("index.json"); } catch (e) { return fail(e); }
-  $("source").textContent = `자료: GenRank.com · ${index.window[0]} 주부터 ${index.window[1]} 주까지, 한국어 질문에 대한 AI 답변`;
+  $("source").textContent = `출처: GenRank.com · ${index.window[0]} 주부터 ${index.window[1]} 주까지, 한국어 질문에 대한 AI 답변`;
   for (const x of ["help", "duel", "quiz"]) $("tab-" + x).onclick = () => { location.hash = "#" + x; };
   $("help-cat").onchange = () => { location.hash = helpAddress($("help-cat").value); };
   $("shuffle").onclick = () => randomDuel().catch(fail);

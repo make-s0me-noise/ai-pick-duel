@@ -55,6 +55,26 @@ class Collect(unittest.TestCase):
             fetch_data.collect(f, ["k"], lambda s: None)
         self.assertEqual(f.paths, ["/runs"])
 
+    def test_a_week_we_already_have_is_asked_once_and_left_alone(self):
+        f = Fake()
+        with self.assertRaises(fetch_data.Fresh):
+            fetch_data.collect(f, ["k"], lambda s: None, have="2026-12-20")
+        self.assertEqual(f.paths, ["/runs"])                                  # 한 번만 묻는다
+        g = Fake()
+        index, files = fetch_data.collect(g, ["k"], lambda s: None, have="2026-12-13")   # 새 주면 받는다
+        self.assertEqual((len(g.paths), list(files)), (4, ["k"]))
+        with self.assertRaises(genrank.Stop):                                 # 측정이 안 끝났으면 갖고 있는 주와 상관없이 기다린다
+            fetch_data.collect(Fake("running"), ["k"], lambda s: None, have="2026-12-13")
+
+    def test_the_week_we_have_is_read_from_the_site_data(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            self.assertIsNone(fetch_data.have_week(Path(d)))
+            (Path(d) / "index.json").write_text('{"week": "2026-12-20"}', encoding="utf-8")
+            self.assertEqual(fetch_data.have_week(Path(d)), "2026-12-20")
+            (Path(d) / "index.json").write_text("{", encoding="utf-8")
+            self.assertIsNone(fetch_data.have_week(Path(d)))
+
     def test_too_little_data_keeps_the_old_site(self):
         with self.assertRaises(genrank.Stop):
             fetch_data.collect(Fake(rows=2), ["k"], lambda s: None)

@@ -91,6 +91,7 @@ class Published(unittest.TestCase):
         self.assertIn("GenRank.com의 자료가 아닙니다", self.page)
         self.assertIn("회사 이름은 자료에 없어, 위 브랜드에 대한 상담이 아닙니다", self.js)
         self.assertIn("특정 브랜드의 통계가 아닙니다", self.js)
+        self.assertIn("`출처: GenRank.com", self.js)              # 공모전 예선 기준: 화면에 '출처' 와 'GenRank.com' 이 나란히 (공식 안내, 12-29 확인)
 
     def test_no_brand_name_and_no_person_in_the_consult_data(self):
         raw = json.dumps(self.d, ensure_ascii=False)

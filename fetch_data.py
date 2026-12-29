@@ -83,10 +83,25 @@ def usable(d: dict) -> bool:
     return len(d["brands"]) >= 4 and len(d["ais"]) >= 3 and all(t > 0 for t in d["trials"])
 
 
-def collect(client, keys: list[str], say=print) -> tuple[dict, dict]:
+class Fresh(Exception):
+    """이미 그 주 자료를 갖고 있다 — 다시 받지 않는다 (실패가 아님)."""
+
+
+def have_week(out: Path | None = None) -> str | None:
+    try:
+        return json.loads(((out or OUT) / "index.json").read_text(encoding="utf-8")).get("week")
+    except (OSError, ValueError):
+        return None
+
+
+def collect(client, keys: list[str], say=print, have: str | None = None) -> tuple[dict, dict]:
+    """have = 지금 갖고 있는 자료의 주. 측정이 끝난 가장 새 주가 그것과 같으면 한 번만 묻고 멈춘다 —
+    월요일에 측정이 안 끝났을 때를 대비해 화 · 수에도 예약을 돌리되, 이미 받았으면 72번을 다시 부르지 않게 (12-29)."""
     run = client.get("/runs", weeks=2)["runs"]
     if not run or run[0]["status"] != "completed":
         raise genrank.Stop("이번 주 측정이 아직 끝나지 않았습니다. 다음에 다시 받습니다")
+    if have and run[0].get("week_start") == have:
+        raise Fresh(f"{have} 주 자료를 이미 갖고 있습니다. 다시 받지 않습니다")
     files = {}
     for k in keys:
         d = shape(client.get(f"/categories/{k}/matrix", limit=BRANDS), client.get(f"/categories/{k}/graph", nodes=BRANDS + 5, min_answers=1, domains=SITES),
@@ -118,7 +133,10 @@ def main(argv=None) -> int:
     a = p.parse_args(argv)
     try:
         c = genrank.Client(genrank.key(), gap=max(2.1, a.gap))
-        index, files = collect(c, json.loads((ROOT / "categories.json").read_text(encoding="utf-8")))
+        index, files = collect(c, json.loads((ROOT / "categories.json").read_text(encoding="utf-8")), have=have_week())
+    except Fresh as e:
+        print("그대로 둠:", e)
+        return 0
     except genrank.Stop as e:
         print("멈춤:", e, file=sys.stderr)
         return 1
