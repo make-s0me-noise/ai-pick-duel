@@ -94,13 +94,25 @@ def have_week(out: Path | None = None) -> str | None:
         return None
 
 
+def measured(runs: list[dict]) -> str | None:
+    """측정이 끝난 가장 새 주 (없으면 None). 한 주에 측정이 여럿 있다: 정기 측정과, 손으로 돌린 작은 측정.
+    12-29: 손으로 돌린 3문항짜리가 실패해 목록 맨 위에 있자 맨 위 하나만 보고 '아직 안 끝남' 으로 알았다 (정기 2,939문항은 끝나 있었다).
+    가장 새 주의 정기 측정이 하나라도 끝났고 아직 도는 정기 측정이 없으면 끝난 것으로 본다. 손으로 돌린 것은 세지 않는다."""
+    if not runs:
+        return None
+    week = max(r["week_start"] for r in runs)
+    mine = [r["status"] for r in runs if r["week_start"] == week and r.get("trigger_type", "scheduled") == "scheduled"]
+    done = "completed" in mine and all(x in ("completed", "failed") for x in mine)
+    return week if done else None
+
+
 def collect(client, keys: list[str], say=print, have: str | None = None) -> tuple[dict, dict]:
     """have = 지금 갖고 있는 자료의 주. 측정이 끝난 가장 새 주가 그것과 같으면 한 번만 묻고 멈춘다 —
     월요일에 측정이 안 끝났을 때를 대비해 화 · 수에도 예약을 돌리되, 이미 받았으면 72번을 다시 부르지 않게 (12-29)."""
-    run = client.get("/runs", weeks=2)["runs"]
-    if not run or run[0]["status"] != "completed":
+    week = measured(client.get("/runs", weeks=2)["runs"])
+    if not week:
         raise genrank.Stop("이번 주 측정이 아직 끝나지 않았습니다. 다음에 다시 받습니다")
-    if have and run[0].get("week_start") == have:
+    if have and week == have:
         raise Fresh(f"{have} 주 자료를 이미 갖고 있습니다. 다시 받지 않습니다")
     files = {}
     for k in keys:

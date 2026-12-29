@@ -26,13 +26,13 @@ HISTORY = {"weeks": [{"week_start": "w1", "methodology_version": "4.3"}, {"week_
 
 
 class Fake:
-    def __init__(self, status="completed", rows=5):
-        self.status, self.rows, self.paths = status, rows, []
+    def __init__(self, status="completed", rows=5, runs=None):
+        self.status, self.rows, self.paths, self.runs = status, rows, [], runs
 
     def get(self, path, **q):
         self.paths.append(path)
         if path == "/runs":
-            return {"runs": [{"week_start": "2026-12-20", "status": self.status}]}
+            return {"runs": self.runs or [{"week_start": "2026-12-20", "status": self.status}]}
         return matrix(self.rows) if path.endswith("matrix") else GRAPH if path.endswith("graph") else HISTORY
 
 
@@ -65,6 +65,21 @@ class Collect(unittest.TestCase):
         self.assertEqual((len(g.paths), list(files)), (4, ["k"]))
         with self.assertRaises(genrank.Stop):                                 # 측정이 안 끝났으면 갖고 있는 주와 상관없이 기다린다
             fetch_data.collect(Fake("running"), ["k"], lambda s: None, have="2026-12-13")
+
+    def test_a_failed_side_run_does_not_hide_a_finished_week(self):
+        """12-29 실제 응답: 정기 측정은 끝났는데 손으로 돌린 3문항짜리가 실패해 맨 위에 있었다."""
+        run = lambda week, status, how="scheduled": {"week_start": week, "status": status, "trigger_type": how}
+        real = [run("2026-12-27", "failed", "manual"), run("2026-12-27", "completed"), run("2026-12-27", "completed"), run("2026-12-20", "completed")]
+        self.assertEqual(fetch_data.measured(real), "2026-12-27")
+        f = Fake(runs=real)
+        fetch_data.collect(f, ["k"], lambda s: None, have="2026-12-20")
+        self.assertEqual(len(f.paths), 4)                                     # 새 주로 보고 받는다
+        with self.assertRaises(fetch_data.Fresh):
+            fetch_data.collect(Fake(runs=real), ["k"], lambda s: None, have="2026-12-27")
+        for runs in ([], [run("2026-12-27", "running"), run("2026-12-27", "completed"), run("2026-12-20", "completed")],   # 정기 측정이 아직 돈다
+                     [run("2026-12-27", "failed"), run("2026-12-20", "completed")],                                          # 새 주의 정기 측정이 끝난 적 없다
+                     [run("2026-12-27", "completed", "manual"), run("2026-12-20", "completed")]):                            # 손으로 돌린 것만 끝났다
+            self.assertIsNone(fetch_data.measured(runs))
 
     def test_the_week_we_have_is_read_from_the_site_data(self):
         import tempfile
